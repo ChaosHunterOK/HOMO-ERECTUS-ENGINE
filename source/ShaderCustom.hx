@@ -152,9 +152,8 @@ class CustomShaderWrapper extends FlxShader
         var fragExists:Bool = FNFAssets.exists(fragPath);
         var vertExists:Bool = FNFAssets.exists(vertPath);
 
-        if (!fragExists && !vertExists) {
+        if (!fragExists && !vertExists)
             throw new Exception("Shader assets not found for: " + cShader);
-        }
 
         var fragSource = fragExists ? FNFAssets.getText(fragPath) : "#pragma header\nvoid main() { #pragma body\n }";
         var vertSource = vertExists ? FNFAssets.getText(vertPath) : "#pragma header\nvoid main() { #pragma body\n }";
@@ -168,11 +167,10 @@ class CustomShaderWrapper extends FlxShader
         var prop:Dynamic = Reflect.field(this.data, name);
         if (prop == null) return;
 
-        if (Std.isOfType(value, Array)) {
+        if (Std.isOfType(value, Array))
             prop.value = cast(value, Array<Dynamic>).copy();
-        } else {
+        else
             prop.value = [value];
-        }
 
         #if lime
         if (Reflect.hasField(prop, "__uniform") && prop.__uniform != null)
@@ -183,9 +181,8 @@ class CustomShaderWrapper extends FlxShader
     public function setValues(values:Map<String, Dynamic>):Void 
     {
         if (values == null) return;
-        for (key in values.keys()) {
+        for (key in values.keys())
             setValue(key, values.get(key));
-        }
     }
 
     @:noCompletion private override function __processGLData(source:String, storageType:String):Void
@@ -193,13 +190,9 @@ class CustomShaderWrapper extends FlxShader
         var lastMatch = 0, position, regex, name, type;
 
         if (storageType == "uniform")
-        {
             regex = ~/uniform\s+([A-Za-z0-9_]+)\s+([A-Za-z0-9_]+)/;
-        }
         else
-        {
             regex = ~/attribute\s+([A-Za-z0-9_]+)\s+([A-Za-z0-9_]+)/;
-        }
 
         while (regex.matchSub(source, lastMatch))
         {

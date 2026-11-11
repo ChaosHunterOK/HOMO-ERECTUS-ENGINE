@@ -99,11 +99,8 @@ class SortState extends MusicBeatState
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
-
 		if (FlxG.sound.music.volume < 0.7)
-		{
 			FlxG.sound.music.volume += 0.5 * FlxG.elapsed;
-		}
 
 		lerpScore = Math.floor(FlxMath.lerp(lerpScore, intendedScore, 0.4));
 
@@ -114,25 +111,18 @@ class SortState extends MusicBeatState
 		var upP = controls.UP_MENU;
 		var downP = controls.DOWN_MENU;
 		var accepted = controls.ACCEPT;
-		if (controls.RIGHT_MENU || controls.LEFT_MENU) {
+		if (controls.RIGHT_MENU || controls.LEFT_MENU)
 			changeDiff();
-		}
 		if (upP)
-		{
 			changeSelection(-1);
-		}
 		if (downP)
-		{
 			changeSelection(1);
-		}
 
 		if (controls.BACK)
 		{
 			if (somethingSelected) {
 				for (checkmark in checkmarks)
-				{
 					checkmark.visible = false;
-				}
 				somethingSelected = false;
 			} else {
 				sortedSongs = [];
@@ -141,9 +131,7 @@ class SortState extends MusicBeatState
 					case "songs":
 						var coolCategoryJson:Array<SelectSongsState.TCategory> = CoolUtil.parseJson(Assets.getText(SUtil.getPath() + 'assets/data/freeplaySongJson.jsonc'));
 						for (i in referenceArray)
-						{
 							sortedSongs.push(songs[i]);
-						}
 						for (coolCategory in coolCategoryJson) {
 							if (coolCategory.name == category) {
 								coolCategory.songs = sortedSongs;
@@ -157,9 +145,8 @@ class SortState extends MusicBeatState
 					case "categories": 
 						var coolCategoryJson:Array<SelectSongsState.TCategory> = CoolUtil.parseJson(Assets.getText(SUtil.getPath() + 'assets/data/freeplaySongJson.jsonc'));
 						var coolReplacementJson:Array<SelectSongsState.TCategory> = [];
-						for (i in referenceArray) {
+						for (i in referenceArray)
 							coolReplacementJson.push(coolCategoryJson[i]);
-						}
 						FNFAssets.saveContent(SUtil.getPath() + 'assets/data/freeplaySongJson.jsonc', CoolUtil.stringifyJson(coolReplacementJson));
 						LoadingState.loadAndSwitchState(new SaveDataState());
 					case "weeks":
@@ -179,9 +166,8 @@ class SortState extends MusicBeatState
 								replacementJson.songs.push(coolStoryJson.songs[i]);
 								replacementJson.weekNames.push(coolStoryJson.weekNames[i]);
 								replacementJson.characters.push(coolStoryJson.characters[i]);
-							} else if (coolStoryJson.version == 2) {
+							} else if (coolStoryJson.version == 2)
 								replacementJson.weeks.push(coolStoryJson.weeks[i]);
-							}
 						}
 						// save the files to their new positions
 						for (i in 0...coolFiles.length) {
@@ -200,9 +186,7 @@ class SortState extends MusicBeatState
 			// do shit
 			if (!deleteStuff) {
 				for (checkmark in checkmarks)
-				{
 					checkmark.visible = false;
-				}
 				somethingSelected = true;
 				checkmarks[referenceArray[curSelected]].visible = true;
 			} else {
@@ -267,9 +251,7 @@ class SortState extends MusicBeatState
 			grpSongs.members[item].alpha = 0.6;
 
 			if (grpSongs.members[item].targetY == 0)
-			{
 				grpSongs.members[item].alpha = 1;
-			}
 		}
 	}
 }

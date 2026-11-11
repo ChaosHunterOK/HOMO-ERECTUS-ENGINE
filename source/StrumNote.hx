@@ -253,9 +253,8 @@ class StrumNote extends FlxSprite
 		offset.y = (frameHeight - height) * 0.5 + offY;
 		centerOrigin();
 		if(animation.curAnim == null || animation.curAnim.name == 'static') {
-		} else {
+		} else
 			if(animation.curAnim.name == 'confirm' && !isPixelNote) centerOrigin();
-		}
 	}
 	public static function resetStrumPosition(strum:StrumNote, ?targetX:Null<Float> = null, ?targetY:Null<Float> = null):Void {
 		if (strum == null) return;

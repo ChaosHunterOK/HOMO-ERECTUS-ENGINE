@@ -94,9 +94,7 @@ class SUtil
 		);
 	}
 	static function onCrash(e:UncaughtErrorEvent):Void
-	{
 		handleCrash("crash", e.error);
-	}
 
 	static function handleCrash(tag:String, error:Dynamic)
 	{
@@ -135,9 +133,7 @@ class SUtil
 			.replace(":", "'");
 	}
 	static function alert(title:String, text:String)
-	{
 		Application.current.window.alert(text, title);
-	}
 
 	#if android
 	public static function saveContent(
@@ -163,9 +159,7 @@ class SUtil
 	public static function copyContent(from:String, to:String)
 	{
 		if (!FileSystem.exists(to))
-		{
 			File.saveBytes(to, openfl.utils.Assets.getBytes(from));
-		}
 	}
 	#end
 }

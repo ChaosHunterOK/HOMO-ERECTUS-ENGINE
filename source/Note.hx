@@ -171,9 +171,8 @@ class Note extends DynamicSprite
 			else if (noteData < NOTE_AMOUNT * 6) isLiftNote = true;
 			else if (noteData < NOTE_AMOUNT * 8) nukeNote = true;
 			else if (noteData < NOTE_AMOUNT * 10) drainNote = true;
-			else if (specialNoteJson != null) {
+			else if (specialNoteJson != null)
 				setupSpecialNote(noteData);
-			}
 		}
 
 		if (mineNote || nukeNote) {
@@ -186,11 +185,10 @@ class Note extends DynamicSprite
 		var curUiType:TUI = Reflect.field(Judgement.uiJson, PlayState.SONG.uiType);
 		this.isPixel = curUiType.isPixel;
 
-		if (!isPixel) {	
+		if (!isPixel)
 			handleSparrowAssets(curUiType, animSuffix);
-		} else {
+		else
 			handlePixelAssets(curUiType, animSuffix, numSuffix);
-		}
 		x += swidths[mania] * swagWidth * (this.noteData % NOTE_AMOUNT);
 		var animToPlay:Int = getAnimID(mania);
 		animation.play(colArray[animToPlay] + 'Scroll');
@@ -292,10 +290,8 @@ class Note extends DynamicSprite
         baseX += Note.swidths[mania] * Note.swagWidth * (note.noteData % ammo);
         baseX += note.offsetX;
         note.x = baseX + (targetX != null ? targetX : 0);
-        
-        if (targetY != null) {
+        if (targetY != null)
             note.y = targetY;
-        }
 
         note.updateHitbox();
     }
@@ -552,26 +548,19 @@ class Note extends DynamicSprite
 			var signedDiff = Conductor.songPosition - strumTime;
 			var noteDiff = Math.abs(signedDiff);
 			if (noteDiff < Judge.wayoffJudge * timingMultiplier)
-			{
 				canBeHit = true;
-			}
 			else
 				canBeHit = false;
-			if (nukeNote && !(noteDiff < Judge.badJudge * timingMultiplier)) {
+			if (nukeNote && !(noteDiff < Judge.badJudge * timingMultiplier))
 				canBeHit = false;
-			}
 			if (mineNote && !(noteDiff < Judge.shitJudge * timingMultiplier))
-			{
 				canBeHit = false;
-			}
 			if (signedDiff > Judge.wayoffJudge)
 				tooLate = true;
-			if (nukeNote && signedDiff > Judge.badJudge) {
+			if (nukeNote && signedDiff > Judge.badJudge)
 				tooLate = true;
-			}
-			if (mineNote && signedDiff > Judge.shitJudge) {
+			if (mineNote && signedDiff > Judge.shitJudge)
 				tooLate = true;
-			}
 		}
 		else
 		{
@@ -579,16 +568,12 @@ class Note extends DynamicSprite
 				canBeHit = false;
 
 				if (strumTime <= Conductor.songPosition)
-				{
 					wasGoodHit = true;
-				}
 			}
 		}
 
 		if (tooLate)
-		{
 			alpha = Math.min(alpha, 0.3 * alphaMultiplier);
-		}
 		onNoteUpdate(elapsed);
 	}
 	public function onNoteUpdate(elapsed:Float):Void
@@ -596,19 +581,16 @@ class Note extends DynamicSprite
 		PlayState.instance.setAllHaxeVar('thisNote', this); 
 		PlayState.instance.callAllHScript('onNoteUpdate', [this, elapsed]);
 	}
-	public inline function daStrumTime():Float {
+	public inline function daStrumTime():Float
 		return strumTime + OptionsHandler.options.offset;
-	}
-	public static inline function getTrueStrumTime(strumTime:Float):Float {
+	public static inline function getTrueStrumTime(strumTime:Float):Float
 		return strumTime + OptionsHandler.options.offset;
-	}
 	public function getHealth(rating:String):Float {
 		if (mineNote) {
-			if (rating != 'miss') {
+			if (rating != 'miss')
 				return -0.45;
-			} else {
+			else
 				return 0;
-			}
 		}
 		if (nukeNote) {
 			if (rating != 'miss')
@@ -639,24 +621,16 @@ class Note extends DynamicSprite
 			if (ouchie)
 			{
 				if (damageAmount != null)
-				{
 					return damageAmount * (ignoreHealthMods ? 1 : PlayState.healthLossMultiplier);
-				}
 				else
-				{
 					return damageMultiplier * -0.04 * (ignoreHealthMods ? 1 : PlayState.healthLossMultiplier);
-				}
 			}
 			else
 			{
 				if (healAmount != null)
-				{
 					return healAmount * (ignoreHealthMods ? 1 : PlayState.healthGainMultiplier);
-				}
 				else
-				{
 					return healMultiplier * (ignoreHealthMods ? 1 : PlayState.healthGainMultiplier) * 0.04;
-				}
 			}
 		} else {
 			var healies = 0.0;
@@ -755,22 +729,15 @@ class Note extends DynamicSprite
 					}
 			}
 			if (healies > 0) {
-				if (healAmount != null) {
+				if (healAmount != null)
 					return healAmount * (ignoreHealthMods ? 1 : PlayState.healthGainMultiplier);
-				} else {
+				else
 					return healMultiplier * healies * (ignoreHealthMods ? 1 : PlayState.healthGainMultiplier);
-
-				}
-
 			} else {
 				if (damageAmount != null)
-				{
 					return damageAmount * (ignoreHealthMods ? 1 : PlayState.healthLossMultiplier);
-				}
 				else
-				{
 					return damageMultiplier * healies * (ignoreHealthMods ? 1 : PlayState.healthLossMultiplier);
-				}
 			}
 		}
 	}

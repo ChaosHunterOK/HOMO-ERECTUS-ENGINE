@@ -61,14 +61,10 @@ class PsychAlphabet extends FlxSpriteGroup
 		if (text != "")
 		{
 			if (typed)
-			{
 				startTypedText(typingSpeed);
-			}
 			else
-			{
 				addText();
-			}
-		} else {
+		} else
 			finishedText = true;
 		}
 	}
@@ -95,20 +91,16 @@ class PsychAlphabet extends FlxSpriteGroup
 		x = 0;
 		_finalText = newText;
 		text = newText;
-		if(newTypingSpeed != -1) {
+		if(newTypingSpeed != -1)
 			typingSpeed = newTypingSpeed;
-		}
 
 		if (text != "") {
 			if (typed)
-			{
 				startTypedText(typingSpeed);
-			} else {
+			else
 				addText();
-			}
-		} else {
+		else
 			finishedText = true;
-		}
 		x = lastX;
 	}
 
@@ -125,9 +117,7 @@ class PsychAlphabet extends FlxSpriteGroup
 
 			var spaceChar:Bool = (character == " " || (isBold && character == "_"));
 			if (spaceChar)
-			{
 				consecutiveSpaces++;
-			}
 
 			var isNumber:Bool = AlphaCharacter.numbers.indexOf(character) != -1;
 			var isSymbol:Bool = AlphaCharacter.symbols.indexOf(character) != -1;
@@ -135,14 +125,10 @@ class PsychAlphabet extends FlxSpriteGroup
 			if ((isAlphabet || isSymbol || isNumber) && (!isBold || !spaceChar))
 			{
 				if (lastSprite != null)
-				{
 					xPos = lastSprite.x + lastSprite.width;
-				}
 
 				if (consecutiveSpaces > 0)
-				{
 					xPos += 40 * consecutiveSpaces * textSize;
-				}
 				consecutiveSpaces = 0;
 
 				// var letter:AlphaCharacter = new AlphaCharacter(30 * loopNum, 0, textSize);
@@ -151,32 +137,20 @@ class PsychAlphabet extends FlxSpriteGroup
 				if (isBold)
 				{
 					if (isNumber)
-					{
 						letter.createBoldNumber(character);
-					}
 					else if (isSymbol)
-					{
 						letter.createBoldSymbol(character);
-					}
 					else
-					{
 						letter.createBoldLetter(character);
-					}
 				}
 				else
 				{
 					if (isNumber)
-					{
 						letter.createNumber(character);
-					}
 					else if (isSymbol)
-					{
 						letter.createSymbol(character);
-					}
 					else
-					{
 						letter.createLetter(character);
-					}
 				}
 
 				add(letter);
@@ -190,9 +164,7 @@ class PsychAlphabet extends FlxSpriteGroup
 	}
 
 	function doSplitWords():Void
-	{
 		splitWords = _finalText.split("");
-	}
 
 	var loopNum:Int = 0;
 	var xPos:Float = 0;
@@ -216,9 +188,7 @@ class PsychAlphabet extends FlxSpriteGroup
 		// trace(arrayShit);
 
 		if(soundDialog == null)
-		{
 			PsychAlphabet.setDialogueSound();
-		}
 
 		if(speed <= 0) {
 			while(!finishedText) { 
@@ -258,9 +228,7 @@ class PsychAlphabet extends FlxSpriteGroup
 		if(loopNum <= splitWords.length && splitWords[loopNum] != null) {
 			var spaceChar:Bool = (splitWords[loopNum] == " " || (isBold && splitWords[loopNum] == "_"));
 			if (spaceChar)
-			{
 				consecutiveSpaces++;
-			}
 
 			var isNumber:Bool = AlphaCharacter.numbers.indexOf(splitWords[loopNum]) != -1;
 			var isSymbol:Bool = AlphaCharacter.symbols.indexOf(splitWords[loopNum]) != -1;
@@ -276,14 +244,10 @@ class PsychAlphabet extends FlxSpriteGroup
 					// xPos -= 80;
 				}
 				else
-				{
 					xPosResetted = false;
-				}
 
 				if (consecutiveSpaces > 0)
-				{
 					xPos += 20 * consecutiveSpaces * textSize;
-				}
 				consecutiveSpaces = 0;
 
 				// var letter:AlphaCharacter = new AlphaCharacter(30 * loopNum, 0, textSize);
@@ -292,32 +256,20 @@ class PsychAlphabet extends FlxSpriteGroup
 				if (isBold)
 				{
 					if (isNumber)
-					{
 						letter.createBoldNumber(splitWords[loopNum]);
-					}
 					else if (isSymbol)
-					{
 						letter.createBoldSymbol(splitWords[loopNum]);
-					}
 					else
-					{
 						letter.createBoldLetter(splitWords[loopNum]);
-					}
 				}
 				else
 				{
 					if (isNumber)
-					{
 						letter.createNumber(splitWords[loopNum]);
-					}
 					else if (isSymbol)
-					{
 						letter.createSymbol(splitWords[loopNum]);
-					}
 					else
-					{
 						letter.createLetter(splitWords[loopNum]);
-					}
 				}
 				letter.x += 90;
 
@@ -355,11 +307,10 @@ class PsychAlphabet extends FlxSpriteGroup
 
 			var lerpVal:Float = boundTo(elapsed * 9.6, 0, 1);
 			y = FlxMath.lerp(y, (scaledY * yMult) + (FlxG.height * 0.48) + yAdd, lerpVal);
-			if(forceX != Math.NEGATIVE_INFINITY) {
+			if(forceX != Math.NEGATIVE_INFINITY)
 				x = forceX;
-			} else {
+			else
 				x = FlxMath.lerp(x, (targetY * 20) + 90 + xAdd, lerpVal);
-			}
 		}
 
 		super.update(elapsed);
@@ -459,9 +410,7 @@ class AlphaCharacter extends FlxSprite
 	{
 		var letterCase:String = "lowercase";
 		if (letter.toLowerCase() != letter)
-		{
 			letterCase = 'capital';
-		}
 
 		animation.addByPrefix(letter, letter + " " + letterCase, 24);
 		animation.play(letter);

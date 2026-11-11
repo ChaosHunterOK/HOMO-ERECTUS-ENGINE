@@ -56,9 +56,8 @@ class Main extends Sprite
 
     public static var path:String = System.applicationStorageDirectory;
 
-    public static function main():Void {
+    public static function main():Void
         Lib.current.addChild(new Main());
-    }
 
     public function new() {
         super();

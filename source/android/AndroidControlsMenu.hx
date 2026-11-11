@@ -114,13 +114,9 @@ class AndroidControlsMenu extends MusicBeatState
 		
 		for (touch in FlxG.touches.list){		
 			if(touch.overlaps(leftArrow) && touch.justPressed)
-			{
 				changeSelection(-1);
-			}
 			else if (touch.overlaps(rightArrow) && touch.justPressed)
-			{
 				changeSelection(1);
-			}
 			trackbutton(touch);
 		}
 		
@@ -173,13 +169,9 @@ class AndroidControlsMenu extends MusicBeatState
 		}
 
 		if (daChoice != "Hitbox")
-		{
 			hbox.visible = false;
-		}
 		else
-		{
 			hbox.visible = true;
-		}
 
 		if (daChoice != "Pad-Custom")
 		{
@@ -214,21 +206,17 @@ class AndroidControlsMenu extends MusicBeatState
 			}
 			else 
 			{
-				if (vpad.buttonUp.justPressed) {
+				if (vpad.buttonUp.justPressed)
 					movebutton(touch, vpad.buttonUp);
-				}
 				
-				if (vpad.buttonDown.justPressed) {
+				if (vpad.buttonDown.justPressed)
 					movebutton(touch, vpad.buttonDown);
-				}
 
-				if (vpad.buttonRight.justPressed) {
+				if (vpad.buttonRight.justPressed)
 					movebutton(touch, vpad.buttonRight);
-				}
 
-				if (vpad.buttonLeft.justPressed) {
+				if (vpad.buttonLeft.justPressed)
 					movebutton(touch, vpad.buttonLeft);
-				}
 			}
 		}
 	}
@@ -251,12 +239,10 @@ class AndroidControlsMenu extends MusicBeatState
 		config.setcontrolmode(curSelected);
 		var daChoice:String = controlitems[Math.floor(curSelected)];
 
-		if (daChoice == 'Pad-Custom'){
+		if (daChoice == 'Pad-Custom')
 			config.savecustom(vpad);
-		}
 	}
 
-	function loadcustom():Void{
+	function loadcustom():Void
 		vpad = config.loadcustom(vpad);	
-	}
 }

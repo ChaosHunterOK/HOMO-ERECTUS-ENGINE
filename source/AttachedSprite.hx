@@ -24,9 +24,8 @@ class AttachedSprite extends FlxSprite
 			frames = FlxAtlasFrames.fromSparrow(FNFAssets.getBitmapData(file + '.png'), FNFAssets.getText(file + '.xml'));
 			animation.addByPrefix('idle', anim, 24, loop);
 			animation.play('idle');
-		} else if(file != null) {
+		} else if(file != null)
 			loadGraphic(FNFAssets.getBitmapData(file + '.png'));
-		}
 		antialiasing = true;
 		scrollFactor.set();
 	}

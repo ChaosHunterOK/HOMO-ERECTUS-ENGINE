@@ -21,12 +21,11 @@ class MetroSprite extends DynamicSprite {
      */
     public function dance(beat:Int):Void {
         danceDir = !danceDir;
-        if (danceInPlace) {
+        if (danceInPlace)
             animation.play("idle", true);
-        } else if (danceDir) {
+        else if (danceDir)
             animation.play("danceRight", true);
-        } else {
+        else
             animation.play("danceLeft", true);
-        }
     }
  }

@@ -182,6 +182,10 @@ class PlayState extends MusicBeatState
 	public var charSwapUpdateY:Bool = false;
 
 	public var camSpeed:Float = 0.04;
+	public var opponentCameraTweenDuration:Float = 0;
+	public var opponentCameraTweenEase:Float->Float = FlxEase.linear;
+	public var playerCameraTweenDuration:Float = 0;
+	public var playerCameraTweenEase:Float->Float = FlxEase.linear;
 
 	public var cfDuration:Float = 0.75;
 	public var cfIntensity:Float = 1.0;
@@ -419,6 +423,8 @@ class PlayState extends MusicBeatState
 	var goodCombo:Bool = false;
 	var isUsingSounds:Bool = false;
 	var camProgress:Float = 0;
+	private var lastCameraMustHit:Null<Bool> = null;
+	private var cameraTransitionTweening:Bool = false;
 	public var player1GoodHitSignal:Signal<Note>;
 	public var player2GoodHitSignal:Signal<Note>;
 	private var judgementList:Array<String> = [];
@@ -693,8 +699,22 @@ class PlayState extends MusicBeatState
 		});
 		interp.variables.set("camEase", camEase);
 		interp.variables.set("camSpeed", camSpeed);
+		interp.variables.set("opponentCameraTweenDuration", opponentCameraTweenDuration);
+		interp.variables.set("opponentCameraTweenEase", opponentCameraTweenEase);
+		interp.variables.set("playerCameraTweenDuration", playerCameraTweenDuration);
+		interp.variables.set("playerCameraTweenEase", playerCameraTweenEase);
 		interp.variables.set("setCamEase", function(ease:Float->Float) {
 			camEase = ease;
+		});
+		interp.variables.set("setOpponentCameraTween", function(duration:Float, ?ease:Float->Float) {
+			opponentCameraTweenDuration = Math.isNaN(duration) ? 0 : Math.max(0, duration);
+			if (ease != null)
+				opponentCameraTweenEase = ease;
+		});
+		interp.variables.set("setPlayerCameraTween", function(duration:Float, ?ease:Float->Float) {
+			playerCameraTweenDuration = Math.isNaN(duration) ? 0 : Math.max(0, duration);
+			if (ease != null)
+				playerCameraTweenEase = ease;
 		});
 		interp.variables.set("LOCKON", LOCKON);
 		interp.variables.set("PLATFORMER", PLATFORMER);
@@ -2525,6 +2545,19 @@ class PlayState extends MusicBeatState
 			twn.cancel();
 	}
 
+	function tweenCameraFollowTo(x:Float, y:Float, duration:Float, ease:Float->Float):Void
+	{
+		camFollow.setPosition(FlxG.camera.scroll.x + FlxG.camera.width * 0.5, FlxG.camera.scroll.y + FlxG.camera.height * 0.5);
+		cameraTransitionTweening = true;
+		FlxG.camera.followLerp = 1;
+		addTrackedTween(camFollow, {x: x, y: y}, duration, {
+			ease: ease,
+			onComplete: function(tween:FlxTween) {
+				cameraTransitionTweening = false;
+			}
+		});
+	}
+
 	public function cancelTweensOn(Object:Dynamic):Void
 	{
 		for (twn in modTweens.copy())
@@ -2784,7 +2817,9 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		if (camEase != null)
+		if (cameraTransitionTweening)
+			FlxG.camera.followLerp = 1;
+		else if (camEase != null)
 		{
 			camProgress += elapsed;
 			if (camProgress > 1)
@@ -3067,6 +3102,13 @@ class PlayState extends MusicBeatState
 		if (section != null)
 		{
 			var mustHit = section.mustHitSection;
+			var cameraSideChanged = lastCameraMustHit != null && lastCameraMustHit != mustHit;
+			lastCameraMustHit = mustHit;
+			if (cameraSideChanged && cameraTransitionTweening)
+			{
+				cancelTweensOn(camFollow);
+				cameraTransitionTweening = false;
+			}
 			setAllHaxeVar("mustHit", mustHit);
 			inline function updateCamFollow(char:Character, defaultX:Float, defaultY:Float)
 			{
@@ -3077,7 +3119,15 @@ class PlayState extends MusicBeatState
 			}
 			if (!mustHit)
 			{
-				if (!instantFollowCamera && !forceCamera)
+				if (cameraSideChanged && opponentCameraTweenDuration > 0 && !instantFollowCamera && !forceCamera)
+				{
+					var opponentMidpoint = dad.getMidpoint();
+					var targetX = opponentMidpoint.x + (dad.isCustom ? dad.followCamX : 150);
+					var targetY = opponentMidpoint.y + (dad.isCustom ? dad.followCamY : -100);
+					tweenCameraFollowTo(targetX, targetY, opponentCameraTweenDuration, opponentCameraTweenEase);
+				}
+
+				if (!instantFollowCamera && !forceCamera && !cameraTransitionTweening)
 					updateCamFollow(dad, 150, -100);
 
 				callAllHScript("playerTwoTurn", []);
@@ -3112,29 +3162,28 @@ class PlayState extends MusicBeatState
 			{
 				if (!instantFollowCamera && !forceCamera)
 				{
-					camFollow.setPosition((boyfriend.getMidpoint().x - 100 + boyfriend.followCamX), (boyfriend.getMidpoint().y - 100+boyfriend.followCamY));
-				}
-				callAllHScript("playerOneTurn", []);
-				if (!instantFollowCamera && !forceCamera)
-				{
+					var playerMidpoint = boyfriend.getMidpoint();
+					var targetX = playerMidpoint.x - 100 + boyfriend.followCamX;
+					var targetY = playerMidpoint.y - 100 + boyfriend.followCamY;
 					switch (curStage)
 					{
-						// not sure that's how variable assignment works
 						#if !windows
 						case 'limo':
-							camFollow.x = boyfriend.getMidpoint().x - 300 + boyfriend.followCamX; // why are you hard coded
-						
+							targetX = playerMidpoint.x - 300 + boyfriend.followCamX;
 						case 'mall':
-							camFollow.y = boyfriend.getMidpoint().y - 200 + boyfriend.followCamY;
+							targetY = playerMidpoint.y - 200 + boyfriend.followCamY;
 						#end
-						case 'school':
-							camFollow.x = boyfriend.getMidpoint().x - 200 + boyfriend.followCamX;
-							camFollow.y = boyfriend.getMidpoint().y - 200 + boyfriend.followCamY;
-						case 'schoolEvil':
-							camFollow.x = boyfriend.getMidpoint().x - 200 + boyfriend.followCamX;
-							camFollow.y = boyfriend.getMidpoint().y - 200 + boyfriend.followCamY;
+						case 'school' | 'schoolEvil':
+							targetX = playerMidpoint.x - 200 + boyfriend.followCamX;
+							targetY = playerMidpoint.y - 200 + boyfriend.followCamY;
 					}
+
+					if (cameraSideChanged && playerCameraTweenDuration > 0)
+						tweenCameraFollowTo(targetX, targetY, playerCameraTweenDuration, playerCameraTweenEase);
+					else if (!cameraTransitionTweening)
+						camFollow.setPosition(targetX, targetY);
 				}
+				callAllHScript("playerOneTurn", []);
 				if (opponentPlayer || !duoMode)
 					vocals.volume = 1;
 			}
