@@ -122,6 +122,7 @@ class AnimationDebug extends MusicBeatState
 		interp.variables.set("ModifierState", ModifierState);
         interp.variables.set("ChooseCharState", ChooseCharState);
 		interp.variables.set("Reflect", Reflect);
+		interp.variables.set("CoolUtil", CoolUtil);
 		interp.variables.set("colorFromString", FlxColor.fromString);
 		interp.variables.set("PlayState", PlayState);
 		interp.variables.set("NewCharacterState", NewCharacterState);

@@ -8,6 +8,8 @@ typedef SwagSection =
 	var mustHitSection:Bool;
 	var bpm:Float;
 	var changeBPM:Bool;
+	var changeMania:Bool;
+	var mania:Null<Int>;
 	var altAnim:Bool;
 	var altAnimNum:Null<Int>;
 	var crossfadeBf:Bool;

@@ -192,7 +192,7 @@ class Fake3DEnv
         return r;
     }
 
-    public static function apply(sh:Fake3DShader, ambientColor:Int, ambientIntensity:Float, ?sunOverride:Array<Float>):Void
+    public static function apply(sh:Fake3DShader, ambientColor:Int, ambientIntensity:Float, ?sunOverride:Array<Float>, ?fogOverride:Float):Void
     {
         var z = lin(skyZenith);
         var h = lin(skyHorizon);
@@ -214,7 +214,7 @@ class Fake3DEnv
         sh.v3("uSunCol", s[0] * sunIntensity, s[1] * sunIntensity, s[2] * sunIntensity);
 
         sh.v4("uCloud", cloudCover, cloudScale, (Lib.getTimer() / 1000) * cloudSpeed, cloudBrightness);
-        sh.v4("uEnv", envMap != null ? 1 : 0, floorEnabled ? 1 : 0, floorY, fogDensity);
+        sh.v4("uEnv", envMap != null ? 1 : 0, floorEnabled ? 1 : 0, floorY, fogOverride != null ? fogOverride : fogDensity);
         sh.v4("uCheck", 1 / Math.max(checkerSize, 0.001), exposure, aoStrength, aoHeight);
 
         var ca = lin(checkerA);
@@ -292,6 +292,7 @@ class Fake3DShader extends FlxRuntimeShader
 
     var last:Map<String, Array<Float>> = new Map();
     var lastTex:Map<String, BitmapData> = new Map();
+    var lastTexFilter:Map<String, Context3DTextureFilter> = new Map();
 
     public function f1(name:String, a:Float):Void
     {
@@ -337,16 +338,25 @@ class Fake3DShader extends FlxRuntimeShader
         Reflect.setProperty(p, "value", arr);
     }
 
-    public function tex(name:String, bmp:BitmapData):Void
+    public function tex(name:String, bmp:BitmapData, ?filter:Context3DTextureFilter = Context3DTextureFilter.LINEAR):Void
     {
-        if (lastTex.get(name) == bmp) return;
+        var sameTexture = lastTex.get(name) == bmp;
+        var sameFilter = lastTexFilter.get(name) == filter;
+        if (sameTexture && sameFilter) return;
         var p = param(name);
         if (p != null)
         {
-            Reflect.setProperty(p, "input", bmp);
-            Reflect.setProperty(p, "filter", Context3DTextureFilter.LINEAR);
-            Reflect.setProperty(p, "wrap", Context3DWrapMode.CLAMP);
-            lastTex.set(name, bmp);
+            if (!sameTexture)
+            {
+                Reflect.setProperty(p, "input", bmp);
+                Reflect.setProperty(p, "wrap", Context3DWrapMode.CLAMP);
+                lastTex.set(name, bmp);
+            }
+            if (!sameFilter)
+            {
+                Reflect.setProperty(p, "filter", filter);
+                lastTexFilter.set(name, filter);
+            }
         }
     }
 
@@ -1006,6 +1016,7 @@ class Fake3D extends FlxSpriteGroup
     public var materialBitmaps:Map<String, BitmapData> = new Map();
     public var sortAcrossMaterials:Bool = true;
     public var lightingEnabled:Bool = false;
+    public var fogDensity:Null<Float> = null;
     public var ambientColor:Int = 0xFFFFFF;
     public var ambientIntensity:Float = 0.25;
     public var maxBrightness:Float = 1.0;
@@ -1444,8 +1455,11 @@ class Fake3D extends FlxSpriteGroup
     }
     public static function sortGroupByDepth(group:flixel.group.FlxGroup):Void
     {
-        for (m in group.members)
+        var originalOrder:Map<FlxBasic, Int> = new Map();
+        for (i in 0...group.members.length)
         {
+            var m = group.members[i];
+            if (m != null) originalOrder.set(m, i);
             var f = Std.downcast(m, Fake3D);
             if (f != null) f.sortKey = f.cameraDistSq();
         }
@@ -1454,6 +1468,12 @@ class Fake3D extends FlxSpriteGroup
         {
             var da = depthKeyOf(a);
             var db = depthKeyOf(b);
+            if (da == db)
+            {
+                var indexA = originalOrder.get(a);
+                var indexB = originalOrder.get(b);
+                return (indexA < indexB) ? -1 : ((indexA > indexB) ? 1 : 0);
+            }
             return (da > db) ? -1 : ((da < db) ? 1 : 0);
         }, flixel.util.FlxSort.ASCENDING);
     }
@@ -1464,7 +1484,7 @@ class Fake3D extends FlxSpriteGroup
         var f = Std.downcast(o, Fake3D);
         if (f != null) return f.sortKey;
         if (Std.downcast(o, Fake3DSky) != null) return 1e30;
-        return -1;
+        return 1e29;
     }
 
     function updateTransformCache():Void
@@ -1895,7 +1915,7 @@ class Fake3D extends FlxSpriteGroup
 
                 projectOutput(camera);
 
-                Fake3DEnv.apply(sh, ambientColor, ambientIntensity, sunDir);
+                Fake3DEnv.apply(sh, ambientColor, ambientIntensity, sunDir, fogDensity);
                 uploadLights(sh);
                 sh.v3("uCamPos", camX + sharedCamX, camWorldY, camZ + sharedCamZ);
                 sh.v3("uProj", spCx, spCy, spFocal);
@@ -1982,7 +2002,7 @@ class Fake3D extends FlxSpriteGroup
         var mt = getMaterialByIndex(mat);
         var tint = Fake3DEnv.lin(mt.tint);
 
-        sh.tex("uAlbedo", base);
+        sh.tex("uAlbedo", base, textureAA ? Context3DTextureFilter.LINEAR : Context3DTextureFilter.NEAREST);
         sh.v2("uTexSize", base.width, base.height);
         sh.f1("uAA", textureAA ? 1 : 0);
         sh.v3("uTint", tint[0], tint[1], tint[2]);

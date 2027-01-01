@@ -140,7 +140,11 @@ function escapeRegex(str)
 function saveOffsets()
 {
     #if sys
-    var path = "assets/images/custom_chars/" + char.curCharacter + ".hscript";
+    var charJsonPath = "assets/images/custom_chars/custom_chars.jsonc";
+    var charJson = CoolUtil.parseJson(sys.io.File.getContent(charJsonPath));
+    var charData = Reflect.field(charJson, char.curCharacter);
+    var likeName = charData != null && charData.like != null ? charData.like : char.curCharacter;
+    var path = SUtil.getPath() + "assets/images/custom_chars/" + likeName + ".hscript";
 
     if (!sys.FileSystem.exists(path))
     {
@@ -156,7 +160,7 @@ function saveOffsets()
         var escapedAnim = escapeRegex(anim);
 
         var regex = new EReg(
-            '(char\\.)?addOffset\\s*\\(\\s*["\']' + escapedAnim + '["\']\\s*,\\s*-?\\d+\\s*(?:,\\s*-?\\d+\\s*)?\\)\\s*;?',
+            '(char\\.)?addOffset\\s*\\(\\s*["\']' + escapedAnim + '["\']\\s*,\\s*-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)\\s*(?:,\\s*-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)\\s*)?\\)\\s*;?',
             "g"
         );
 

@@ -32,29 +32,37 @@ class Conductor
 
 	public static var bpmChangeMap:Array<BPMChangeEvent> = [];
 	public static var sectionStepMap:Array<Int> = [];
+	private static var mapBaseBPM:Float = 100;
 
 	public static var curStep(get, default):Int;
 	public static var waveformAmplitude:Float = 0;
 
 	private static function get_curStep():Int
+		return getStepAt(songPosition);
+
+	public static function getStepAt(position:Float):Int
 	{
-		var lastChange:BPMChangeEvent = {
-			stepTime: 0,
-			songTime: 0,
-			bpm: bpm,
-			timeSigNum: timeSigNumerator,
-			timeSigDen: timeSigDenominator
-		}
-		for (i in 0...bpmChangeMap.length)
+		var startStep:Int = 0;
+		var startTime:Float = 0;
+		var stepLength:Float = stepCrochet;
+
+		if (bpmChangeMap.length > 0)
 		{
-			if (songPosition >= bpmChangeMap[i].songTime)
-			lastChange = bpmChangeMap[i];
+			stepLength = 15000 / mapBaseBPM;
+			for (change in bpmChangeMap)
+			{
+				if (position + 0.01 >= change.songTime)
+				{
+					startStep = change.stepTime;
+					startTime = change.songTime;
+					stepLength = 15000 / change.bpm;
+				}
+			}
 		}
-		var beatLength = (60 / lastChange.bpm) * 1000;
-		var noteLength = beatLength * (4.0 / lastChange.timeSigDen);
-		var dynamicStepCrochet = noteLength / (16.0 / lastChange.timeSigDen);
-		return lastChange.stepTime + Math.floor((songPosition - lastChange.songTime) / dynamicStepCrochet);
+
+		return startStep + Math.floor((position - startTime + 0.01) / stepLength);
 	}
+
 	public static function getSectionAtStep(step:Int):Int
 	{
 		if (sectionStepMap.length == 0) return 0;
@@ -89,6 +97,7 @@ class Conductor
 		var songTimeSigDen:Int = (song.timeSigDenominator != null && song.timeSigDenominator > 0) ? song.timeSigDenominator : 4;
 
 		var curBPM:Float = (song.bpm > 0) ? song.bpm : 100;
+		mapBaseBPM = curBPM;
 		var curTimeSigNum:Int = songTimeSigNum;
 		var curTimeSigDen:Int = songTimeSigDen;
 		var totalSteps:Int = 0;
@@ -160,7 +169,7 @@ class Conductor
 
 		bpm = newBpm;
 		crochet = ((60 / bpm) * 1000);
-		stepCrochet = crochet / stepsPerBeat;
+		stepCrochet = crochet / 4;
 	}
 
 	public static function changeTimeSig(newNum:Int, newDen:Int)

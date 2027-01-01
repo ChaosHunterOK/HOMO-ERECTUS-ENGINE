@@ -25,7 +25,9 @@ import Discord.DiscordClient;
 #end
 #end
 
+#if (windows && !html5 && !wasm)
 import WindowsData;
+#end
 using StringTools;
 
 typedef WindowConfig = {
@@ -38,6 +40,7 @@ typedef WindowConfig = {
     var borderColor:String;
 }
 
+@:access(flixel.FlxGame)
 class Main extends Sprite
 {
     // Constants
@@ -70,7 +73,9 @@ class Main extends Sprite
     }
 
     private function init(?E:Event):Void {
+        #if (windows && !html5 && !wasm)
         WindowsData.setWindowColorMode(WindowColorMode.DARK);
+        #end
         if (hasEventListener(Event.ADDED_TO_STAGE))
             removeEventListener(Event.ADDED_TO_STAGE, init);
 
@@ -131,9 +136,8 @@ class Main extends Sprite
         var stageWidth:Int = Lib.current.stage.stageWidth;
         var stageHeight:Int = Lib.current.stage.stageHeight;
         if (stageWidth > 0 && stageHeight > 0) {
-            if (FlxG.game != null) {
-                FlxG.scaleMode.onMeasure(stageWidth, stageHeight);
-            }
+            if (FlxG.game != null)
+                FlxG.game.resizeGame(stageWidth, stageHeight);
         }
     }
 

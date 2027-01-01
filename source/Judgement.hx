@@ -4,6 +4,7 @@ typedef TUI = {
 	var isPixel:Bool;
 	var builtInJudgement:Bool;
 	var uses:String;
+	var splashOneType:Null<Bool>;
 };
 class Judgement extends FlxSprite {
 	public static var uiJson:Dynamic;

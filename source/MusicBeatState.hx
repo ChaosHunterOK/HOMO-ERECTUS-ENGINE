@@ -160,27 +160,10 @@ class MusicBeatState extends FlxUIState
 	}
 
 	private function updateBeat():Void
-	{
 		curBeat = Math.floor(curStep / getSafeStepsPerBeat());
-	}
 
 	private function updateCurStep():Void
-	{
-		var lastChange:BPMChangeEvent = {
-			stepTime: 0,
-			songTime: 0,
-			bpm: 0,
-			timeSigNum: Conductor.timeSigNumerator,
-			timeSigDen: Conductor.timeSigDenominator
-		}
-		for (i in 0...Conductor.bpmChangeMap.length)
-		{
-			if (Conductor.songPosition >= Conductor.bpmChangeMap[i].songTime)
-				lastChange = Conductor.bpmChangeMap[i];
-		}
-
-		curStep = lastChange.stepTime + Math.floor((Conductor.songPosition - lastChange.songTime) / Conductor.stepCrochet);
-	}
+		curStep = Conductor.getStepAt(Conductor.songPosition);
 
 	public function stepHit():Void
 	{

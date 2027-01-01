@@ -1,8 +1,5 @@
 package;
 
-#if web
-import js.lib.intl.RelativeTimeFormat.RelativeTimeUnit;
-#end
 import openfl.Lib;
 import flixel.util.typeLimit.OneOfTwo;
 import Character.EpicLevel;
@@ -34,6 +31,7 @@ import openfl.display.BitmapData;
 import haxe.io.Bytes;
 import backend.assets.Fake3D;
 import backend.Events;
+import backend.Cutscene;
 import flxanimate.PsychFlxAnimate;
 import flixel.FlxSprite;
 import flixel.FlxBasic;
@@ -821,7 +819,6 @@ class PlayState extends MusicBeatState
 		interp.variables.set("addCharacterToList", addCharacterToList);
 		interp.variables.set("removeCharacterFromList", removeCharacterFromList);
 		interp.variables.set("setGlobalSprite", setGlobalSprite);
-		interp.variables.set("getGlobalSprite", getGlobalSprite);
 		interp.variables.set("removeGlobalSprite", removeGlobalSprite);
 		interp.variables.set("change_songSpeed", change_songSpeed);
 		interp.variables.set("flixG", FlxG);
@@ -905,16 +902,20 @@ class PlayState extends MusicBeatState
 			color1:Null<Int> = null,
 			color2:Null<Int> = null
 		) {
+			if (max <= min)
+				throw "max must be greater than min in the NewCustomBar thingy";
+
 			var container = new CustomBarGroup();
 
-			var rawBitmap:BitmapData = FNFAssets.getBitmapData(SUtil.getPath() + imagePath);
+			var resolvedImagePath = SUtil.getPath() + imagePath;
+			var rawBitmap:BitmapData = FNFAssets.getBitmapData(resolvedImagePath);
 			var base = new FlxSprite(daX, daY);
 			base.loadGraphic(rawBitmap);
 			base.setGraphicSize(width, height);
 			base.updateHitbox();
 
 			function getColoredBitmap(original:BitmapData, targetColor:Int, newColor:Int):BitmapData {
-				var cacheKey = imagePath + "_" + targetColor + "_" + newColor;
+				var cacheKey = resolvedImagePath + "_" + targetColor + "_" + newColor;
 				if (barGraphicCache.exists(cacheKey)) return barGraphicCache.get(cacheKey);
 				var newBmp = original.clone();
 				for (y in 0...original.height) {
@@ -950,12 +951,16 @@ class PlayState extends MusicBeatState
 			container.parentRef = this;
 			container.variable = variable;
 
+			var lastSplit:Null<Int> = null;
 			container.updateBar = function() {
 				var value:Float = Reflect.getProperty(container.parentRef, variable);
 				var percent:Float = (value - min) / (max - min);
 				percent = FlxMath.bound(percent, 0, 1);
 
-				var split:Int = Std.int(width * percent);
+				var split:Int = Std.int(rawBitmap.width * percent);
+				if (lastSplit == split)
+					return;
+				lastSplit = split;
 
 				if (leftFill.clipRect == null)
 					leftFill.clipRect = new FlxRect();
@@ -963,8 +968,8 @@ class PlayState extends MusicBeatState
 				if (rightFill.clipRect == null)
 					rightFill.clipRect = new FlxRect();
 
-				leftFill.clipRect.set(0, 0, split, height);
-				rightFill.clipRect.set(split, 0, width - split, height);
+				leftFill.clipRect.set(0, 0, split, rawBitmap.height);
+				rightFill.clipRect.set(split, 0, rawBitmap.width - split, rawBitmap.height);
 
 				leftFill.clipRect = leftFill.clipRect;
 				rightFill.clipRect = rightFill.clipRect;
@@ -972,6 +977,7 @@ class PlayState extends MusicBeatState
 				leftFill.dirty = true;
 				rightFill.dirty = true;
 			};
+			container.updateBar();
 
 			return container;
 		});
@@ -1116,9 +1122,9 @@ class PlayState extends MusicBeatState
 		//noteKillOffset = 350 / songSpeed;
 		return value;
 	}
-	function instanceExClass(classname:String, args:Array<Dynamic> = null) {
+	function instanceExClass(classname:String, args:Array<Dynamic> = null)
 		return exInterp.createScriptClassInstance(classname, args);
-	}
+
 	function setNoteSkinType(type:String, ?player:Int = -1):Bool {
 		if (type == null || type == '')
 			return false;
@@ -1754,15 +1760,14 @@ class PlayState extends MusicBeatState
 			switch (SONG.cutsceneType)
 			{
 				case 'senpai':
-					schoolIntro(doof);
+					Cutscene.schoolIntro(this, doof);
 				case 'angry-senpai':
 					
-					schoolIntro(doof);
+					Cutscene.schoolIntro(this, doof);
 				case 'none':
 					startCountdown();
 				default:
-					// schoolIntro(doof);
-					customIntro(doof);
+					Cutscene.customIntro(this, doof);
 			}
 			seenCutscene = true;
 		}
@@ -1781,48 +1786,6 @@ class PlayState extends MusicBeatState
 
 		super.create();
 	}
-
-	function customIntro(?dialogueBox:DialogueBox) {
-		var goodJson = CoolUtil.parseJson(FNFAssets.getText(SUtil.getPath() + 'assets/images/custom_cutscenes/cutscenes.json'));
-		if (!Reflect.hasField(goodJson, SONG.cutsceneType)) {
-			schoolIntro(dialogueBox);
-			return;
-		}
-		inCutscene = true;
-		makeHaxeState("cutscene", SUtil.getPath() + "assets/images/custom_cutscenes/"+SONG.cutsceneType+'/', "../"+Reflect.field(goodJson, SONG.cutsceneType));
-	}
-	function schoolIntro(?dialogueBox:DialogueBox, intro:Bool=true):Void
-	{
-		var black:FlxSprite = new FlxSprite(-100, -100).makeGraphic(FlxG.width * 2, FlxG.height * 2, FlxColor.BLACK);
-		black.scrollFactor.set();
-		add(black);
-
-		inCutscene = true;
-
-		if (SONG.cutsceneType == 'angry-senpai')
-			remove(black);
-		
-		new FlxTimer().start(0.3, function(tmr:FlxTimer)
-		{
-			black.alpha -= 0.15;
-
-			if (black.alpha > 0)
-				tmr.reset(0.3);
-			else
-			{
-				if (dialogueBox != null)
-					add(dialogueBox);
-				else
-					if (intro)
-						startCountdown();
-					else 
-						endForReal();
-
-				remove(black);
-			}
-		});
-	}
-	
 
 	public function preloadCharsFromFile(file:String, type:Int)
 	{
@@ -2254,22 +2217,30 @@ class PlayState extends MusicBeatState
 
 		var offset = OptionsHandler.options.offset;
 		var stepCrochet = Conductor.stepCrochet;
-		var ammo = Main.ammo[mania];
 		var halfWidth = FlxG.width / 2;
 		var roundedScrollSpeed = FlxMath.roundDecimal(daScrollSpeed, 2);
 
 		var lowerSong = songName.toLowerCase();
 		Events.loadEvents(this, lowerSong, offset, songData);
 
+		var activeMania:Int = songData.mania != null ? songData.mania : 0;
 		for (section in noteData)
 		{
+			if (Reflect.field(section, "changeMania") == true)
+			{
+				var sectionMania:Dynamic = Reflect.field(section, "mania");
+				if (sectionMania != null)
+					activeMania = Std.int(Math.max(0, Math.min(Main.ammo.length - 1, sectionMania)));
+			}
+
+			var ammo:Int = Main.ammo[activeMania];
 			var mustHit = section.mustHitSection;
 
 			for (songNotes in section.sectionNotes)
 			{
 				var daStrumTime:Float = songNotes[0] + offset;
 				var rawNoteData:Int = songNotes[1];
-				var daNoteData:Int = Std.int(rawNoteData % Note.NOTE_AMOUNT);
+				var daNoteData:Int = Std.int(rawNoteData % ammo);
 
 				var daLift:Bool = songNotes[4];
 				var noteHeal:Float = songNotes[5] == null ? 1 : songNotes[5];
@@ -2287,12 +2258,12 @@ class PlayState extends MusicBeatState
 				var altNote:Bool = songNotes[3] || section.altAnim;
 				var crossFade:Bool = songNotes[12] || (gottaHitNote && section.crossfadeBf) || (!gottaHitNote && section.crossfadeDad);
 
-				if (rawNoteData >= Note.NOTE_AMOUNT * 2 && rawNoteData < Note.NOTE_AMOUNT * 4 && SONG.convertMineToNuke)
-					songNotes[1] += Note.NOTE_AMOUNT * 4;
+				if (rawNoteData >= ammo * 2 && rawNoteData < ammo * 4 && SONG.convertMineToNuke)
+					songNotes[1] += ammo * 4;
 
 				var oldNote:Note = unspawnNotes.length > 0 ? unspawnNotes[unspawnNotes.length - 1] : null;
 
-				var swagNote = new Note(daStrumTime, songNotes[1], oldNote, false, null, null, null, daLift, animSuffix);
+				var swagNote = new Note(daStrumTime, songNotes[1], oldNote, false, null, null, null, daLift, animSuffix, null, activeMania);
 
 				if (!swagNote.dontEdit && !swagNote.mineNote && !swagNote.nukeNote && !swagNote.isLiftNote) {
 					swagNote.shouldBeSung = shouldSing;
@@ -2328,7 +2299,7 @@ class PlayState extends MusicBeatState
 
 						if (OptionsHandler.options.emuOsuLifts && susLength < susNote)
 						{
-							var liftNote = new Note(daStrumTime + (stepCrochet * susNote) + stepCrochet, daNoteData, oldNote, false, null, null, null, true);
+							var liftNote = new Note(daStrumTime + (stepCrochet * susNote) + stepCrochet, daNoteData, oldNote, false, null, null, null, true, null, null, activeMania);
 							if (duoMode) liftNote.duoMode = true;
 							if (opponentPlayer) liftNote.oppMode = true;
 							if (demoMode) liftNote.funnyMode = true;
@@ -2342,7 +2313,7 @@ class PlayState extends MusicBeatState
 						{
 							var sustainNote = new Note(
 								daStrumTime + (stepCrochet * susNote) + (stepCrochet / roundedScrollSpeed),
-								songNotes[1], oldNote, true
+								songNotes[1], oldNote, true, null, null, null, null, null, null, activeMania
 							);
 							if (duoMode) sustainNote.duoMode = true;
 							if (opponentPlayer) sustainNote.oppMode = true;
@@ -2407,7 +2378,6 @@ class PlayState extends MusicBeatState
 		unspawnNotes.sort(sortByShit);
 		Events.sortEventNotes(this);
 
-		defaultNoteWidth = unspawnNotes[0].width;
 		generatedMusic = true;
 	}
 	function eventPushed(event:EventNote) 
@@ -2418,15 +2388,15 @@ class PlayState extends MusicBeatState
 	function eventNoteEarlyTrigger(event:EventNote):Float
 		return Events.eventNoteEarlyTrigger(event);
 
-	var defaultNoteWidth:Float;
 	function sortByShit(Obj1:Note, Obj2:Note):Int
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.strumTime, Obj2.strumTime);
 
 	function sortByTime(Obj1:EventNote, Obj2:EventNote):Int
 		return Events.sortByTime(Obj1, Obj2);
 
-	public function setArrowsAnim(arrSpr:FlxSprite, ident:Int):FlxSprite
+	public function setArrowsAnim(arrSpr:FlxSprite, ident:Int, ?maniaOverride:Int):FlxSprite
 	{
+		var maniaIndex:Int = maniaOverride != null ? maniaOverride : mania;
 		var tempArray:Array<Array<String>> = [[]];
 		tempArray[0] = ['LEFT', 'DOWN', 'UP', 'RIGHT'];
 		tempArray[1] = ['LEFT', 'UP', 'RIGHT', 'LEFT', 'DOWN', 'RIGHT'];
@@ -2451,9 +2421,9 @@ class PlayState extends MusicBeatState
 			tempArray2[2] = ['right', 'down', 'left', 'space', 'right2', 'up', 'left2'];
 			tempArray2[3] = ['right', 'up', 'down', 'left', 'space', 'right2', 'up2', 'down2', 'left2'];
 		}
-		arrSpr.animation.addByPrefix('static', 'arrow' + tempArray[mania][ident]);
-		arrSpr.animation.addByPrefix('pressed', tempArray2[mania][ident] + ' press', 24, false);
-		arrSpr.animation.addByPrefix('confirm', tempArray2[mania][ident] + ' confirm', 24, false);
+		arrSpr.animation.addByPrefix('static', 'arrow' + tempArray[maniaIndex][ident]);
+		arrSpr.animation.addByPrefix('pressed', tempArray2[maniaIndex][ident] + ' press', 24, false);
+		arrSpr.animation.addByPrefix('confirm', tempArray2[maniaIndex][ident] + ' confirm', 24, false);
 
 		tempArray = [[]];
 		tempArray2 = [[]];
@@ -2469,7 +2439,7 @@ class PlayState extends MusicBeatState
 
 		for (i in 0...Main.ammo[mania])
 		{
-			var babyArrow:StrumNote = new StrumNote(42, strumLine.y, i, player);
+			var babyArrow:StrumNote = new StrumNote(42, strumLine.y, i, player, mania);
 			babyArrow.downScroll = downscroll;
 			babyArrow.ID = i;
 
@@ -2490,8 +2460,21 @@ class PlayState extends MusicBeatState
 			comboGroup.add(comboBreakThing);
 		}
 	}
-	function comboBreak(dir:Int, playerOne:Bool = true, rating:String = 'miss') {
+
+	private function rebuildManiaArrows():Void
+	{
+		playerStrums.clear();
+		enemyStrums.clear();
+		strumLineNotes.clear();
+		holdCovers.clear();
+		playerComboBreak.clear();
+		enemyComboBreak.clear();
+		generateStaticArrows(0);
+		generateStaticArrows(1);
+	}
+	function comboBreak(dir:Int, playerOne:Bool = true, rating:String = 'miss', ?maniaOverride:Int) {
 		if (!OptionsHandler.options.showComboBreaks || !OptionsHandler.options.ratingColorRecs) return;
+		var maniaIndex:Int = maniaOverride != null ? maniaOverride : mania;
 		var coolor = switch (rating) {
 			case 'miss': missBreakColor;
 			case 'wayoff': wayoffBreakColor;
@@ -2499,7 +2482,7 @@ class PlayState extends MusicBeatState
 			default: return;
 		}
 		var breakGroup = playerOne ? playerComboBreak : enemyComboBreak;
-		dir = dir % Main.ammo[mania];
+		dir = dir % Main.ammo[maniaIndex];
 		var thingToDisplay = breakGroup.members[dir];
 		thingToDisplay.color = coolor;
 		thingToDisplay.alpha = 1;
@@ -2645,9 +2628,7 @@ class PlayState extends MusicBeatState
 				);
 			}
 			else
-			{
 				DiscordClient.changePresence(customPrecence, SONG.song + " (" + storyDifficultyText + ") " + Ratings.GenerateLetterRank(accuracy), iconRPC, playingAsRpc);
-			}
 			#end
 		}
 
@@ -2805,16 +2786,9 @@ class PlayState extends MusicBeatState
 		if (!paused)
 			NoteEffects.updateTimers(elapsed);
 
-		var membersArr = members;
 		var shaderUpdatesArr = shaderUpdates;
 		for (updateFn in shaderUpdatesArr) {
 			updateFn(elapsed);
-		}
-		for (obj in membersArr) {
-			if (Std.isOfType(obj, CustomBarGroup)) {
-				var customBar:CustomBarGroup = cast obj;
-				if (customBar.updateBar != null) customBar.updateBar();
-			}
 		}
 
 		if (cameraTransitionTweening)
@@ -2863,15 +2837,12 @@ class PlayState extends MusicBeatState
 
 		super.update(elapsed);
 		if (snapToStrumline) {
-			var strumMembers = strumLineNotes.members;
-			var halfWidth = defaultNoteWidth / 2;
 			notes.forEachAlive(function (daNote) {
-				var noteData = daNote.noteData;
-				if (daNote.mustPress)
-					noteData += 4;
-				daNote.x = strumMembers[noteData].x;
-				if (daNote.isSustainNote)
-					daNote.x += halfWidth - daNote.width / 2;
+				var strumGroup:FlxTypedGroup<StrumNote> = daNote.mustPress ? playerStrums : enemyStrums;
+				var strum:StrumNote = strumGroup.members[daNote.noteData];
+				if (strum != null)
+					daNote.x = strum.x + (strum.width - daNote.width) * 0.5
+						+ (daNote.isSustainNote ? Note.sustainOffsetX : daNote.offsetX);
 			});
 			var playerStrumMembers = playerStrums.members;
 			for (i in 0...playerStrumMembers.length)
@@ -3043,8 +3014,6 @@ class PlayState extends MusicBeatState
 				iconRPC = player2Icon + "-dazed";
 			#end
 		}
-		/* if (FlxG.keys.justPressed.NINE)
-			LoadingState.loadAndSwitchState(new Charting()); */
 
 		if (FlxG.keys.justPressed.EIGHT && !OptionsHandler.options.danceMode) // stop checking for debug so i can fix my offsets!
 			LoadingState.loadAndSwitchState(new AnimationDebug(SONG.player2, SONG.player1));
@@ -3277,19 +3246,17 @@ class PlayState extends MusicBeatState
 			practiceDieIcon.visible = true;
 		}
 		health = FlxMath.bound(health,0,2);
-		if (unspawnNotes[0] != null)
+		while (unspawnNotes.length > 0 && unspawnNotes[0] != null)
 		{
-			if (unspawnNotes[0].strumTime - Conductor.songPosition < 1500)
-			{
-				var dunceNote:Note = unspawnNotes[0];
-				if (pendingNoteSkinReload && dunceNote != null) dunceNote.reloadSkin();
-				notes.add(dunceNote);
+			var dunceNote:Note = unspawnNotes[0];
+			if (dunceNote.strumTime - Conductor.songPosition >= 1500)
+				break;
 
-				callAllHScript("noteLoaded", [dunceNote]);
-
-				var index:Int = unspawnNotes.indexOf(dunceNote);
-				unspawnNotes.splice(index, 1);
-			}
+			unspawnNotes.splice(0, 1);
+			if (pendingNoteSkinReload)
+				dunceNote.reloadSkin();
+			notes.add(dunceNote);
+			callAllHScript("noteLoaded", [dunceNote]);
 		}
 
 		if (!inCutscene && !demoMode) {
@@ -3306,6 +3273,17 @@ class PlayState extends MusicBeatState
 			{
 				var strumGroup:FlxTypedGroup<StrumNote> = daNote.mustPress ? playerStrums : enemyStrums;
 				var strum:StrumNote = strumGroup.members[daNote.noteData];
+				if (strum == null)
+				{
+					/*var laneX:Float = 92 - Note.posRest[daNote.mania];
+					laneX += Note.swidths[daNote.mania] * Note.swagWidth * daNote.noteData;
+					if (daNote.mustPress)
+						laneX += FlxG.width * 0.5;
+					daNote.x = laneX + daNote.offsetX;
+					var laneDistance:Float = downscroll ? (0.45 * (Conductor.songPosition - daNote.strumTime) * daScrollSpeed) : (-0.45 * (Conductor.songPosition - daNote.strumTime) * daScrollSpeed);
+					daNote.y = strumLine.y + laneDistance;
+					return;*/
+				}
 				var strumX:Float = strum.x;
 				var strumY:Float = strum.y;
 				var strumAngle:Float = strum.angle;
@@ -3341,54 +3319,54 @@ class PlayState extends MusicBeatState
 					coolMustPress = true;
 				if (opponentPlayer)
 					coolMustPress = !daNote.mustPress;
-							
-				if (!daNote.modifiedByLua) {
-					//var center:Float = strumLine.y + Note.swagWidth / 2;
+				
+				//var center:Float = strumLine.y + Note.swagWidth / 2;
 
-					daNote.y = strumY + noteDistance;
+				daNote.y = strumY + noteDistance;
+				daNote.x = strumX + (strum.width - daNote.width) * 0.5
+					+ (daNote.isSustainNote ? Note.sustainOffsetX : daNote.offsetX);
 
-					if(downscroll && daNote.isSustainNote)
+				if(downscroll && daNote.isSustainNote)
+				{
+					if (daNote.animation.curAnim.name.endsWith('end')) {
+						daNote.y += 10.5 * (fakeCrochet / 400) * 1.5 * daScrollSpeed + (46 * (daScrollSpeed - 1));
+						daNote.y -= 46 * (1 - (fakeCrochet / 600)) * daScrollSpeed;
+						daNote.y += 19;
+					} 
+					daNote.y += ((Note.swidths[daNote.mania] * Note.swagWidth) / 2) - (60.5 * (daScrollSpeed - 1));
+					daNote.y += 27.5 * ((SONG.bpm / 100) - 1) * (daScrollSpeed - 1);
+				}
+
+				if (daNote.isSustainNote)
+					daNote.alpha *= 0.6;
+				else
+					daNote.alpha *= 1;
+
+				var center:Float = strumY + (Note.swidths[daNote.mania] * Note.swagWidth * 0.5);
+				if (daNote.isSustainNote && ((daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit))))
+				{
+					if (downscroll)
 					{
-						if (daNote.animation.curAnim.name.endsWith('end')) {
-							daNote.y += 10.5 * (fakeCrochet / 400) * 1.5 * daScrollSpeed + (46 * (daScrollSpeed - 1));
-							daNote.y -= 46 * (1 - (fakeCrochet / 600)) * daScrollSpeed;
-							daNote.y += 19;
-						} 
-						daNote.y += ((Note.swidths[mania] * Note.swagWidth) / 2) - (60.5 * (daScrollSpeed - 1));
-						daNote.y += 27.5 * ((SONG.bpm / 100) - 1) * (daScrollSpeed - 1);
-					}
-
-					if (daNote.isSustainNote)
-						daNote.alpha *= 0.6;
-					else
-						daNote.alpha *= 1;
-
-					var center:Float = strumY + (Note.swidths[mania] * Note.swagWidth * 0.5);
-					if (daNote.isSustainNote && ((daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit))))
-					{
-						if (downscroll)
+						if (daNote.y - daNote.offset.y * daNote.scale.y + daNote.height >= center)
 						{
-							if (daNote.y - daNote.offset.y * daNote.scale.y + daNote.height >= center)
-							{
-								var swagRect = new FlxRect(0, 0, daNote.frameWidth, daNote.frameHeight);
-								swagRect.height = FlxMath.bound((center - daNote.y) / daNote.scale.y, 0, daNote.frameHeight);
-								swagRect.y = daNote.frameHeight - swagRect.height;
+							var swagRect = new FlxRect(0, 0, daNote.frameWidth, daNote.frameHeight);
+							swagRect.height = FlxMath.bound((center - daNote.y) / daNote.scale.y, 0, daNote.frameHeight);
+							swagRect.y = daNote.frameHeight - swagRect.height;
 
-								daNote.clipRect = swagRect;
-								daNote.height = Math.min(daNote.height, 200);
-							}
+							daNote.clipRect = swagRect;
+							daNote.height = Math.min(daNote.height, 200);
 						}
-						else
+					}
+					else
+					{
+						if (daNote.y + daNote.offset.y * daNote.scale.y <= center)
 						{
-							if (daNote.y + daNote.offset.y * daNote.scale.y <= center)
-							{
-								var swagRect = new FlxRect(0, 0, daNote.width / daNote.scale.x, daNote.height / daNote.scale.y);
-								swagRect.y = (center - daNote.y) / daNote.scale.y;
-								swagRect.height -= swagRect.y;
+							var swagRect = new FlxRect(0, 0, daNote.width / daNote.scale.x, daNote.height / daNote.scale.y);
+							swagRect.y = (center - daNote.y) / daNote.scale.y;
+							swagRect.height -= swagRect.y;
 
-								daNote.clipRect = swagRect;
-								daNote.height = Math.min(daNote.height, 200);
-							}
+							daNote.clipRect = swagRect;
+							daNote.height = Math.min(daNote.height, 200);
 						}
 					}
 				}
@@ -3437,7 +3415,7 @@ class PlayState extends MusicBeatState
 					if(daNote.isSustainNote && !daNote.animation.curAnim.name.endsWith('end'))
 						time += 0.15;
 					if (!OptionsHandler.options.disableCpuStrums && !daNote.dontStrum)
-						StrumPlayAnim(true, (Std.int(Math.abs(daNote.noteData)) % Main.ammo[mania]), time,!opponentPlayer);
+						StrumPlayAnim(true, (Std.int(Math.abs(daNote.noteData)) % Main.ammo[daNote.mania]), time,!opponentPlayer);
 					
 					dad.holdTimer = 0;
 					if (daNote.crossFade)
@@ -3488,24 +3466,24 @@ class PlayState extends MusicBeatState
 					}
 					
 					if (daNote.shouldBeSung) {
-						var isBfSingingDir:Bool = (boyfriend.animation.curAnim != null && boyfriend.animation.curAnim.name.startsWith('sing' + CoolUtil.directionArray[Std.int(Math.abs(daNote.noteData % Main.ammo[mania]))]));
+						var isBfSingingDir:Bool = (boyfriend.animation.curAnim != null && boyfriend.animation.curAnim.name.startsWith('sing' + CoolUtil.directionArray[Std.int(Math.abs(daNote.noteData % Main.ammo[daNote.mania]))]));
 						
 						if (!boyfriend.holdAnimationFix || !daNote.isSustainNote || !isBfSingingDir)
-							boyfriend.sing(Std.int(Math.abs(daNote.noteData % Main.ammo[mania])), false, boyfriend.altNum, daNote.isSustainNote);
+							boyfriend.sing(Std.int(Math.abs(daNote.noteData % Main.ammo[daNote.mania])), false, boyfriend.altNum, daNote.isSustainNote);
 						else
 							boyfriend.holdTimer = 0;
 
 						if (daNote.oppntSing != null) {
-							var isDadSingingDir:Bool = (dad.animation.curAnim != null && dad.animation.curAnim.name.startsWith('sing' + CoolUtil.directionArray[Std.int(Math.abs(daNote.oppntSing.direction % Main.ammo[mania]))]));
+							var isDadSingingDir:Bool = (dad.animation.curAnim != null && dad.animation.curAnim.name.startsWith('sing' + CoolUtil.directionArray[Std.int(Math.abs(daNote.oppntSing.direction % Main.ammo[daNote.mania]))]));
 							if (!dad.holdAnimationFix || !daNote.isSustainNote || !isDadSingingDir)
-								dad.sing(Std.int(Math.abs(daNote.oppntSing.direction % Main.ammo[mania])), daNote.oppntSing.miss, daNote.oppntSing.alt, daNote.isSustainNote);
+								dad.sing(Std.int(Math.abs(daNote.oppntSing.direction % Main.ammo[daNote.mania])), daNote.oppntSing.miss, daNote.oppntSing.alt, daNote.isSustainNote);
 							else
 								dad.holdTimer = 0;
 						}
 					}
 
 					if (daNote.specialSinger != null)
-						daNote.specialSinger.sing(Std.int(Math.abs(daNote.noteData % Main.ammo[mania])), false, boyfriend.altNum);
+						daNote.specialSinger.sing(Std.int(Math.abs(daNote.noteData % Main.ammo[daNote.mania])), false, boyfriend.altNum);
 					var time:Float = 0.15;
 					var anim = daNote.animation != null ? daNote.animation.curAnim : null;
 					if (
@@ -3517,7 +3495,7 @@ class PlayState extends MusicBeatState
 						time += 0.15;
 
 					if (!OptionsHandler.options.disableCpuStrums && !daNote.dontStrum)
-						StrumPlayAnim(true, (Std.int(Math.abs(daNote.noteData)) % Main.ammo[mania]), time,opponentPlayer);
+						StrumPlayAnim(true, (Std.int(Math.abs(daNote.noteData)) % Main.ammo[daNote.mania]), time,opponentPlayer);
 
 					boyfriend.holdTimer = 0;
 					
@@ -3584,6 +3562,7 @@ class PlayState extends MusicBeatState
 						killNote(daNote);
 				}
 			});
+			updateCpuHoldCovers();
 			if ((!duoMode && !opponentPlayer) || demoMode) {
 				for (spr in enemyStrums.members) {
 					if (spr != null && strumming2[spr.ID])
@@ -3682,7 +3661,7 @@ class PlayState extends MusicBeatState
 			doof.scrollFactor.set();
 			doof.finishThing = endForReal;
 			doof.cameras = [camHUD];
-			schoolIntro(doof, false);
+			Cutscene.schoolIntro(this, doof, false);
 		} else if (!endingCutscene)
 			endForReal();
 		
@@ -3902,8 +3881,12 @@ class PlayState extends MusicBeatState
 
 					if (!daNote.isSustainNote && opts.showSplashes && grpNoteSplashes.countLiving() < maxNoteSplashes)
 					{
+						var strumGroup:FlxTypedGroup<StrumNote> = daNote.mustPress ? playerStrums : enemyStrums;
+						var strum:StrumNote = strumGroup.members[daNote.noteData];
+						var splashX:Float = strum != null ? strum.x + strum.width * 0.5 : daNote.x + daNote.width * 0.5;
+						var splashY:Float = strum != null ? strum.y + strum.height * 0.5 : strumLine.y + daNote.height * 0.5;
 						var splash = grpNoteSplashes.recycle(NoteSplash);
-						splash.setupNoteSplash(daNote.x, daNote.y, daNote.noteData);
+						splash.setupNoteSplash(splashX, splashY, daNote.noteData, daNote.mania);
 						grpNoteSplashes.add(splash);
 					}
 				case 'miss':
@@ -3941,7 +3924,7 @@ class PlayState extends MusicBeatState
 			trueScore += addScore;
 		}
 
-		comboBreak(daNote.noteData % Main.ammo[mania], playerOne, daRating);
+		comboBreak(daNote.noteData % Main.ammo[daNote.mania], playerOne, daRating, daNote.mania);
 
 		setAllHaxeVar('songScore', songScore);
 		setAllHaxeVar('songScoreDef', songScoreDef);
@@ -4126,23 +4109,111 @@ class PlayState extends MusicBeatState
 	private var key4Hold:Array<Bool> = [false, false, false, false];
 	private var lastRpcStepUpdate:Float = -100;
 
-	private var maniaSets = [
+	private function getLaneControlState(coolControls:Controls, maniaIndex:Int):Dynamic
+	{
+		switch (maniaIndex)
 		{
-			P: [controls.A1_P, controls.A2_P, controls.A3_P, controls.A5_P, controls.A6_P, controls.A7_P],
-			R: [controls.A1_R, controls.A2_R, controls.A3_R, controls.A5_R, controls.A6_R, controls.A7_R],
-			H: [controls.A1,   controls.A2,   controls.A3,   controls.A5,   controls.A6,   controls.A7]
-		},
-		{
-			P: [controls.A1_P, controls.A2_P, controls.A3_P, controls.A4_P, controls.A5_P, controls.A6_P, controls.A7_P],
-			R: [controls.A1_R, controls.A2_R, controls.A3_R, controls.A4_R, controls.A5_R, controls.A6_R, controls.A7_R],
-			H: [controls.A1,   controls.A2,   controls.A3,   controls.A4,   controls.A5,   controls.A6,   controls.A7]
-		},
-		{
-			P: [controls.B1_P, controls.B2_P, controls.B3_P, controls.B4_P, controls.B5_P, controls.B6_P, controls.B7_P, controls.B8_P, controls.B9_P],
-			R: [controls.B1_R, controls.B2_R, controls.B3_R, controls.B4_R, controls.B5_R, controls.B6_R, controls.B7_R, controls.B8_R, controls.B9_R],
-			H: [controls.B1,   controls.B2,   controls.B3,   controls.B4,   controls.B5,   controls.B6,   controls.B7,   controls.B8,   controls.B9]
+			case 1:
+				return {
+					P: [coolControls.A1_P, coolControls.A2_P, coolControls.A3_P, coolControls.A5_P, coolControls.A6_P, coolControls.A7_P],
+					R: [coolControls.A1_R, coolControls.A2_R, coolControls.A3_R, coolControls.A5_R, coolControls.A6_R, coolControls.A7_R],
+					H: [coolControls.A1, coolControls.A2, coolControls.A3, coolControls.A5, coolControls.A6, coolControls.A7]
+				};
+			case 2:
+				return {
+					P: [coolControls.A1_P, coolControls.A2_P, coolControls.A3_P, coolControls.A4_P, coolControls.A5_P, coolControls.A6_P, coolControls.A7_P],
+					R: [coolControls.A1_R, coolControls.A2_R, coolControls.A3_R, coolControls.A4_R, coolControls.A5_R, coolControls.A6_R, coolControls.A7_R],
+					H: [coolControls.A1, coolControls.A2, coolControls.A3, coolControls.A4, coolControls.A5, coolControls.A6, coolControls.A7]
+				};
+			case 3:
+				return {
+					P: [coolControls.B1_P, coolControls.B2_P, coolControls.B3_P, coolControls.B4_P, coolControls.B5_P, coolControls.B6_P, coolControls.B7_P, coolControls.B8_P, coolControls.B9_P],
+					R: [coolControls.B1_R, coolControls.B2_R, coolControls.B3_R, coolControls.B4_R, coolControls.B5_R, coolControls.B6_R, coolControls.B7_R, coolControls.B8_R, coolControls.B9_R],
+					H: [coolControls.B1, coolControls.B2, coolControls.B3, coolControls.B4, coolControls.B5, coolControls.B6, coolControls.B7, coolControls.B8, coolControls.B9]
+				};
+			default:
+				return {
+					P: [coolControls.LEFT_P, coolControls.DOWN_P, coolControls.UP_P, coolControls.RIGHT_P],
+					R: [coolControls.LEFT_R, coolControls.DOWN_R, coolControls.UP_R, coolControls.RIGHT_R],
+					H: [coolControls.LEFT, coolControls.DOWN, coolControls.UP, coolControls.RIGHT]
+				};
 		}
-	];
+	}
+
+	private function updateCpuHoldCovers():Void
+	{
+		var enemyActive:Map<String, Bool> = new Map();
+		var playerActive:Map<String, Bool> = new Map();
+
+		notes.forEachAlive(function(n:Note)
+		{
+			var root:Note = n;
+			while (root.prevNote != null && root.prevNote != root && root.isSustainNote)
+				root = root.prevNote;
+
+			if (root.sustainLength <= 0)
+				return;
+
+			var holdEnd:Float = root.strumTime + root.sustainLength;
+			var active:Bool = root.wasGoodHit
+				&& Conductor.songPosition >= root.strumTime
+				&& Conductor.songPosition <= holdEnd;
+			if (!active)
+				return;
+
+			var key:String = root.mania + "_" + root.noteData;
+			if (!root.mustPress)
+				enemyActive.set(key, true);
+			else if (opponentPlayer || demoMode)
+				playerActive.set(key, true);
+		});
+
+		enemyStrums.forEach(function(spr:StrumNote)
+		{
+			if (spr == null) return;
+			var key:String = spr.mania + "_" + spr.ID;
+			if (enemyActive.exists(key))
+			{
+				spr.holdEnding = false;
+				if (!spr.holdStarted)
+				{
+					spr.holdStarted = true;
+					spr.holdEnding = false;
+					spr.holdCover.playStart();
+				}
+				else
+					spr.holdCover.playContinue();
+			}
+			else if (spr.holdStarted)
+			{
+				spr.holdStarted = false;
+				spr.holdCover.playEnd();
+			}
+		});
+
+		playerStrums.forEach(function(spr:StrumNote)
+		{
+			if (spr == null) return;
+			var key:String = spr.mania + "_" + spr.ID;
+			if (playerActive.exists(key))
+			{
+				spr.holdEnding = false;
+				if (!spr.holdStarted)
+				{
+					spr.holdStarted = true;
+					spr.holdEnding = false;
+					spr.holdCover.playStart();
+				}
+				else
+					spr.holdCover.playContinue();
+			}
+			else if (spr.holdStarted)
+			{
+				spr.holdStarted = false;
+				spr.holdCover.playEnd();
+			}
+		});
+	}
 
 	private function keyShit(?playerOne:Bool = true):Void
 	{
@@ -4153,20 +4224,10 @@ class PlayState extends MusicBeatState
 		var controlArray:Array<Bool>;
 		var releaseArray:Array<Bool>;
 		var holdArray:Array<Bool>;
-
-		if (mania <= 0) {
-			controlArray = key4Press;
-			releaseArray = key4Release;
-			holdArray = key4Hold;
-			controlArray[0] = coolControls.LEFT_P; controlArray[1] = coolControls.DOWN_P; controlArray[2] = coolControls.UP_P; controlArray[3] = coolControls.RIGHT_P;
-			releaseArray[0] = coolControls.LEFT_R; releaseArray[1] = coolControls.DOWN_R; releaseArray[2] = coolControls.UP_R; releaseArray[3] = coolControls.RIGHT_R;
-			holdArray[0] = coolControls.LEFT; holdArray[1] = coolControls.DOWN; holdArray[2] = coolControls.UP; holdArray[3] = coolControls.RIGHT;
-		} else {
-			var maniaSet = maniaSets[Std.int(Math.max(0, Math.min(maniaSets.length - 1, mania - 1)))];
-			controlArray = maniaSet.P;
-			releaseArray = maniaSet.R;
-			holdArray = maniaSet.H;
-		}
+		var activeLaneState:Dynamic = getLaneControlState(coolControls, mania);
+		controlArray = cast activeLaneState.P;
+		releaseArray = cast activeLaneState.R;
+		holdArray = cast activeLaneState.H;
 		var anyHold = holdArray.contains(true);
 		actingOn.sustainLock = anyHold;
 
@@ -4179,9 +4240,10 @@ class PlayState extends MusicBeatState
 				var shouldPress = playerOne ? n.mustPress : !n.mustPress;
 				if (shouldPress && n.canBeHit && !n.tooLate && !n.wasGoodHit && n.isLiftNote == isLift)
 				{
-					var existing = possible.get(n.noteData);
+					var laneKey:Int = n.mania * 16 + n.noteData;
+					var existing = possible.get(laneKey);
 					if (existing == null || n.strumTime < existing.strumTime)
-						possible.set(n.noteData, n);
+						possible.set(laneKey, n);
 				}
 			});
 
@@ -4189,13 +4251,16 @@ class PlayState extends MusicBeatState
 
 			for (id => note in possible)
 			{
-				if (pressArr[id] && note.canBeHit)
+				var laneState:Dynamic = getLaneControlState(coolControls, note.mania);
+				var lanePress:Array<Bool> = cast laneState.P;
+				var laneRelease:Array<Bool> = cast laneState.R;
+				if (lanePress[note.noteData] && note.canBeHit)
 				{
 					if (mashViolations > 0) mashViolations--;
 					scoreTxt.color = FlxColor.WHITE;
 					if (!note.hittedNote) goodNoteHit(note, playerOne);
 				}
-				else if (releaseArr[id] && note.isLiftNote)
+				else if (laneRelease[note.noteData] && note.isLiftNote)
 				{
 					if (mashViolations > 0) mashViolations--;
 					scoreTxt.color = FlxColor.WHITE;
@@ -4204,8 +4269,8 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		if (controlArray.contains(true)) processNotes(false, controlArray, []);
-		if (releaseArray.contains(true)) processNotes(true, [], releaseArray);
+		processNotes(false, controlArray, []);
+		processNotes(true, [], releaseArray);
 		if (anyHold)
 		{
 			notes.forEachAlive(function(n:Note)
@@ -4214,17 +4279,20 @@ class PlayState extends MusicBeatState
 
 				if (shouldPress && n.isSustainNote && Ratings.CalculateRating(Math.abs(n.strumTime - Conductor.songPosition)) == 'sick')
 				{
-					if (holdArray[n.noteData] && !n.hittedNote)
+					var laneState:Dynamic = getLaneControlState(coolControls, n.mania);
+					var laneHold:Array<Bool> = cast laneState.H;
+					if (laneHold[n.noteData] && !n.hittedNote)
 					{
 						goodNoteHit(n, playerOne);
 						var strums = playerOne ? playerStrums : enemyStrums;
 						strums.forEach(function(spr:StrumNote)
 						{
-							if (spr.ID == n.noteData)
+							if (spr.ID == n.noteData && spr.mania == n.mania)
 							{
 								if (!spr.holdStarted)
 								{
 									spr.holdStarted = true;
+									spr.holdEnding = false;
 									spr.holdCover.playStart();
 								}
 								else
@@ -4246,17 +4314,21 @@ class PlayState extends MusicBeatState
 		strums.forEach(function(spr:StrumNote)
 		{
 			if (spr == null) return;
-			if (!holdArray[spr.ID] && spr.holdStarted)
+			var laneState:Dynamic = getLaneControlState(coolControls, spr.mania);
+			var lanePress:Array<Bool> = cast laneState.P;
+			var laneRelease:Array<Bool> = cast laneState.R;
+			var laneHold:Array<Bool> = cast laneState.H;
+			if (!laneHold[spr.ID] && spr.holdStarted)
 			{
 				spr.holdStarted = false;
 				spr.holdCover.playEnd();
 			}
-			if (controlArray[spr.ID] && spr.animation.curAnim.name != "confirm")
+			if (lanePress[spr.ID] && spr.animation.curAnim.name != "confirm")
 			{
 				spr.playAnim("pressed");
 				spr.resetAnim = 0;
 			}
-			else if (releaseArray[spr.ID])
+			else if (laneRelease[spr.ID])
 			{
 				spr.playAnim("static");
 				spr.resetAnim = 0;
@@ -4521,6 +4593,23 @@ class PlayState extends MusicBeatState
 		var beatHitSection = Conductor.getSectionAtStep(curStep);
 		if (SONG.notes[beatHitSection] != null)
 		{
+			var activeMania:Int = SONG.mania != null ? SONG.mania : 0;
+			for (i in 0...beatHitSection + 1)
+			{
+				var sec = SONG.notes[i];
+				if (sec != null && Reflect.field(sec, "changeMania") == true)
+				{
+					var secMania:Dynamic = Reflect.field(sec, "mania");
+					if (secMania != null)
+						activeMania = Std.int(Math.max(0, Math.min(Main.ammo.length - 1, secMania)));
+				}
+			}
+			if (mania != activeMania)
+			{
+				mania = activeMania;
+				rebuildManiaArrows();
+			}
+
 			if (SONG.notes[beatHitSection].changeBPM)
 			{
 				Conductor.changeBPM(SONG.notes[beatHitSection].bpm);

@@ -75,12 +75,7 @@ class CustomShaderWrapper extends FlxShader
             return color * openfl_Alphav;
         }
         color = vec4(color.rgb / color.a, color.a);
-        mat4 colorMultiplier = mat4(0);
-        colorMultiplier[0][0] = openfl_ColorMultiplierv.x;
-        colorMultiplier[1][1] = openfl_ColorMultiplierv.y;
-        colorMultiplier[2][2] = openfl_ColorMultiplierv.z;
-        colorMultiplier[3][3] = openfl_ColorMultiplierv.w;
-        color = clamp(openfl_ColorOffsetv + (color * colorMultiplier), 0.0, 1.0);
+        color = clamp(openfl_ColorOffsetv + (color * openfl_ColorMultiplierv), 0.0, 1.0);
         if (color.a > 0.0)
         {
             return vec4(color.rgb * color.a * openfl_Alphav, color.a * openfl_Alphav);
@@ -116,12 +111,7 @@ class CustomShaderWrapper extends FlxShader
         gl_FragColor = vec4 (0.0, 0.0, 0.0, 0.0);
     } else if (openfl_HasColorTransform) {
         color = vec4 (color.rgb / color.a, color.a);
-        mat4 colorMultiplier = mat4 (0);
-        colorMultiplier[0][0] = openfl_ColorMultiplierv.x;
-        colorMultiplier[1][1] = openfl_ColorMultiplierv.y;
-        colorMultiplier[2][2] = openfl_ColorMultiplierv.z;
-        colorMultiplier[3][3] = 1.0;
-        color = clamp (openfl_ColorOffsetv + (color * colorMultiplier), 0.0, 1.0);
+        color = clamp (openfl_ColorOffsetv + (color * vec4(openfl_ColorMultiplierv.rgb, 1.0)), 0.0, 1.0);
         if (color.a > 0.0) {
             gl_FragColor = vec4 (color.rgb * color.a * openfl_Alphav, color.a * openfl_Alphav);
         } else {
@@ -161,6 +151,14 @@ class CustomShaderWrapper extends FlxShader
         return new CustomShaderWrapper(fragSource, vertSource);
     }
 
+    public function param(name:String):Dynamic
+    {
+        if (this.data == null) return null;
+        var prop:Dynamic = Reflect.field(this.data, name);
+        if (prop != null) return prop;
+        return Reflect.field(this, name);
+    }
+
     public function setValue(name:String, value:Dynamic):Void 
     {
         if (this.data == null) return;
@@ -183,6 +181,26 @@ class CustomShaderWrapper extends FlxShader
         if (values == null) return;
         for (key in values.keys())
             setValue(key, values.get(key));
+    }
+
+    public function getValue(name:String):Dynamic
+    {
+        var prop:Dynamic = param(name);
+        if (prop == null) return null;
+
+        var arr:Array<Dynamic> = Reflect.field(prop, "value");
+        if (arr == null) return null;
+
+        if (arr.length == 1) return arr[0];
+        return arr.copy();
+    }
+
+    public function value(name:String, ?newValue:Dynamic):Dynamic
+    {
+        if (newValue != null)
+            setValue(name, newValue);
+
+        return getValue(name);
     }
 
     @:noCompletion private override function __processGLData(source:String, storageType:String):Void

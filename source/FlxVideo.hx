@@ -3,9 +3,8 @@ import openfl.net.NetConnection;
 import openfl.net.NetStream;
 import openfl.events.NetStatusEvent;
 import openfl.media.Video;
-#else
-import openfl.events.Event;
 #end
+import openfl.events.Event;
 #if sys
 import sys.FileSystem;
 #end

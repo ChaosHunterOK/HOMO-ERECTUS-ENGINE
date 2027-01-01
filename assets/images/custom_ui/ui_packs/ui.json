@@ -5,11 +5,13 @@
         //uses is the folder it actually goes into :blush:
         // we use this to make judgements and shit : )
         // this also applies to judgements loser
-        "uses": "normal"
+        "uses": "normal",
+        "splashOneType": false
     },
     "pixel": {
         "isPixel": true,
         "builtInJudgement": false,
-        "uses": "normal"
+        "uses": "normal",
+        "splashOneType": false
     }
 }

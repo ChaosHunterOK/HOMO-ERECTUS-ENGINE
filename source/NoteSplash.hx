@@ -11,23 +11,25 @@ class NoteSplash extends FlxSprite {
 
     public static var getFrames:Bool = true;
 	static var gotFrames:FlxAtlasFrames = null;
-    public static var oneType:Bool = false;
+    public static var oneType:Null<Bool> = null;
     var animsBuilt:Bool = false;
-    var builtOneType:Bool = false;
+    var builtOneType:Bool = true;
     var builtMania:Int = -1;
 
-    public function new(xPos:Float,yPos:Float,?c:Int) {
+    public function new(xPos:Float,yPos:Float,?c:Int,?mania:Int) {
         if (c == null) c = 0;
         super(xPos,yPos);
 
         //setAnims(c);
-        setupNoteSplash(xPos,xPos,c);
+        setupNoteSplash(xPos,yPos,c,mania);
     }
-    public function setupNoteSplash(xPos:Float, yPos:Float, ?c:Int) {
+    public function setupNoteSplash(xPos:Float, yPos:Float, ?c:Int, ?mania:Int) {
         if (c == null) c = 0;
-        setPosition(xPos, yPos);
+        if (mania == null) mania = PlayState.SONG.mania;
+        velocity.y = 0;
+        acceleration.y = 0;
 
-        setAnims(c);
+        setAnims(c, mania);
 
         alpha = 0.6;
         animation.play("note"+c+"-"+FlxG.random.int(0,1), true);
@@ -35,14 +37,20 @@ class NoteSplash extends FlxSprite {
         if (animation.curAnim.frameRate < 6)
             animation.curAnim.frameRate = 6;
         updateHitbox();
-        offset.set(0.3 * width, 0.3 * height);
+        offset.set(0, 0);
+        setPosition(xPos - width * 0.5, yPos - height * 0.5);
     }
-    private function setAnims(?c:Int) {
+    private function setAnims(c:Int, mania:Int) {
         var curUiType:TUI = Reflect.field(Judgement.uiJson, PlayState.SONG.uiType);
         if (PlayState.SONG == null) {
             trace("smth judgement ui error");
             return;
         }
+        var splashOneType:Bool = false;
+        if (oneType != null)
+            splashOneType = oneType;
+        else if (curUiType != null && curUiType.splashOneType != null)
+            splashOneType = curUiType.splashOneType;
 
         //frames = DynamicAtlasFrames.fromSparrow(SUtil.getPath() + 'assets/images/custom_ui/ui_packs/${curUiType.uses}/noteSplashes.png',
         //SUtil.getPath() + 'assets/images/custom_ui/ui_packs/${curUiType.uses}/noteSplashes.xml');
@@ -59,94 +67,35 @@ class NoteSplash extends FlxSprite {
 
         if (frames == null) return;
 
-        var maniaNow = PlayState.SONG.mania;
-        if (!animsBuilt || builtOneType != oneType || builtMania != maniaNow) {
+        var maniaNow = mania;
+        if (!animsBuilt || builtOneType != splashOneType || builtMania != maniaNow) {
             animation.destroyAnimations();
             animsBuilt = true;
-            builtOneType = oneType;
+            builtOneType = splashOneType;
             builtMania = maniaNow;
         }
-        else if (!oneType || animation.getByName("note" + c + "-0") != null)
+        else if (!splashOneType || animation.getByName("note" + c + "-0") != null)
             return;
 
-        if (oneType) {
-            if (c != null) {
-                animation.addByPrefix("note" + c + "-0", "note impact 1", 24, false);
-                animation.addByPrefix("note" + c + "-1", "note impact 2", 24, false);
-            }
+        if (splashOneType) {
+            animation.addByPrefix("note" + c + "-0", "note impact 1", 24, false);
+            animation.addByPrefix("note" + c + "-1", "note impact 2", 24, false);
             return;
         }
         
-        if (PlayState.SONG.mania == 0)
+        var ammo = Main.ammo[maniaNow];
+        var maniaIdx = switch (ammo) {
+            case 6: 1;
+            case 7: 2;
+            case 9: 3;
+            default: 0;
+        };
+        for (lane in 0...ammo)
         {
-            animation.addByPrefix("note1-0", "note impact 1  blue", 24, false);
-            animation.addByPrefix("note2-0", "note impact 1 green", 24, false);
-            animation.addByPrefix("note0-0", "note impact 1 purple", 24, false);
-            animation.addByPrefix("note3-0", "note impact 1 red", 24, false);
-
-            animation.addByPrefix("note1-1", "note impact 2 blue", 24, false);
-            animation.addByPrefix("note2-1", "note impact 2 green", 24, false);
-            animation.addByPrefix("note0-1", "note impact 2 purple", 24, false);
-            animation.addByPrefix("note3-1", "note impact 2 red", 24, false);
-        }
-
-        if (PlayState.SONG.mania == 1)
-        {
-            animation.addByPrefix("note0-0", "note impact 1 purple", 24, false);
-            animation.addByPrefix("note1-0", "note impact 1 green", 24, false);
-            animation.addByPrefix("note2-0", "note impact 1 red", 24, false);
-            animation.addByPrefix("note3-0", "note impact 1 yellow", 24, false);
-            animation.addByPrefix("note4-0", "note impact 1  blue", 24, false);
-            animation.addByPrefix("note5-0", "note impact 1 cyan", 24, false);
-
-            animation.addByPrefix("note0-1", "note impact 2 purple", 24, false);
-            animation.addByPrefix("note1-1", "note impact 2 green", 24, false);
-            animation.addByPrefix("note2-1", "note impact 2 red", 24, false);
-            animation.addByPrefix("note3-1", "note impact 2 yellow", 24, false);
-            animation.addByPrefix("note4-1", "note impact 2 blue", 24, false);
-            animation.addByPrefix("note5-1", "note impact 2 cyan", 24, false);
-        }
-
-        if (PlayState.SONG.mania == 2)
-        {
-            animation.addByPrefix("note0-0", "note impact 1 purple", 24, false);
-            animation.addByPrefix("note1-0", "note impact 1 green", 24, false);
-            animation.addByPrefix("note2-0", "note impact 1 red", 24, false);
-            animation.addByPrefix("note3-0", "note impact 1 white", 24, false);
-            animation.addByPrefix("note4-0", "note impact 1 yellow", 24, false);
-            animation.addByPrefix("note5-0", "note impact 1  blue", 24, false);
-            animation.addByPrefix("note6-0", "note impact 1 cyan", 24, false);
-
-            animation.addByPrefix("note0-1", "note impact 2 purple", 24, false);
-            animation.addByPrefix("note1-1", "note impact 2 green", 24, false);
-            animation.addByPrefix("note2-1", "note impact 2 red", 24, false);
-            animation.addByPrefix("note3-1", "note impact 2 white", 24, false);
-            animation.addByPrefix("note4-1", "note impact 2 yellow", 24, false);
-            animation.addByPrefix("note5-1", "note impact 2 blue", 24, false);
-            animation.addByPrefix("note6-1", "note impact 2 cyan", 24, false);
-        }
-
-        if (PlayState.SONG.mania == 3)
-        {
-            animation.addByPrefix("note1-0", "note impact 1  blue", 24, false);
-            animation.addByPrefix("note2-0", "note impact 1 green", 24, false);
-            animation.addByPrefix("note0-0", "note impact 1 purple", 24, false);
-            animation.addByPrefix("note3-0", "note impact 1 red", 24, false);
-            animation.addByPrefix("note4-0", "note impact 1 white", 24, false);
-            animation.addByPrefix("note5-0", "note impact 1 yellow", 24, false);
-            animation.addByPrefix("note6-0", "note impact 1 lila", 24, false);
-            animation.addByPrefix("note7-0", "note impact 1 cherry", 24, false);
-            animation.addByPrefix("note8-0", "note impact 1 cyan", 24, false);
-
-            animation.addByPrefix("note1-1", "note impact 2 blue", 24, false);
-            animation.addByPrefix("note2-1", "note impact 2 green", 24, false);
-            animation.addByPrefix("note0-1", "note impact 2 purple", 24, false);
-            animation.addByPrefix("note3-1", "note impact 2 red", 24, false);
-            animation.addByPrefix("note4-1", "note impact 2 white", 24, false);
-            animation.addByPrefix("note5-1", "note impact 2 yellow", 24, false);
-            animation.addByPrefix("note6-1", "note impact 2 lila", 24, false);
-            animation.addByPrefix("note7-1", "note impact 2 cherry", 24, false);
-            animation.addByPrefix("note8-1", "note impact 2 cyan", 24, false);
+            var color = Note.colArray[Note.maniaData[maniaIdx][lane]];
+            var spacing = color == "blue" ? "  " : " ";
+            animation.addByPrefix("note" + lane + "-0", "note impact 1" + spacing + color, 24, false);
+            animation.addByPrefix("note" + lane + "-1", "note impact 2" + spacing + color, 24, false);
         }
 
     }

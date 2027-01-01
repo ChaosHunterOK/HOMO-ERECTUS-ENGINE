@@ -27,6 +27,7 @@ class StrumNote extends FlxSprite
 	public var holdEnding:Bool = false;
 	var wasHolding:Bool = false;
 	public var opponentIndex:Int = 0;
+	public var mania:Int;
 
 	private inline function get_downscroll():Bool
 		return downScroll;
@@ -37,8 +38,9 @@ class StrumNote extends FlxSprite
 		return value;
 	}
 
-	public function new(x:Float, y:Float, leData:Int, player:Int) {
+	public function new(x:Float, y:Float, leData:Int, player:Int, ?maniaOverride:Int) {
 		animOffsets = new Map<String, Array<Float>>();
+		this.mania = maniaOverride != null ? maniaOverride : PlayState.mania;
 		var curUiType:TUI = Reflect.field(Judgement.uiJson, PlayState.SONG.uiType);
 		noteData = leData;
 		this.player = player;
@@ -77,7 +79,7 @@ class StrumNote extends FlxSprite
 	private function loadPixelNoteAnims():Void
 	{
 		antialiasing = false;
-		setGraphicSize(Std.int(width * PlayState.daPixelZoom * Note.pixelscales[PlayState.SONG.mania]));
+		setGraphicSize(Std.int(width * PlayState.daPixelZoom * Note.pixelscales[mania]));
 		animation.add('green', [6]);
 		animation.add('red', [7]);
 		animation.add('blue', [5]);
@@ -91,7 +93,7 @@ class StrumNote extends FlxSprite
 			animation.add('red', [4]);
 		}
 
-		var maniaType = Main.ammo[PlayState.SONG.mania];
+		var maniaType = Main.ammo[mania];
 		var noteType = Math.abs(noteData);
 
 		if (maniaType == 4)
@@ -165,8 +167,8 @@ class StrumNote extends FlxSprite
 			animation.addByPrefix('purple', 'arrowRIGHT');
 		}
 		antialiasing = true;
-		setGraphicSize(Std.int(width * Note.scales[PlayState.SONG.mania]));
-		PlayState.instance.setArrowsAnim(this, noteData);
+		setGraphicSize(Std.int(width * Note.scales[mania]));
+		PlayState.instance.setArrowsAnim(this, noteData, mania);
 	}
 
 	public function loadNoteAnims()
@@ -202,10 +204,10 @@ class StrumNote extends FlxSprite
 
 	public function postAddedToGroup() {
 		playAnim('static');
-		x += Note.swidths[PlayState.SONG.mania] * Note.swagWidth * noteData;
+		x += Note.swidths[mania] * Note.swagWidth * noteData;
 		x += 50;
 		x += ((FlxG.width / 2) * player);
-		x -= Note.posRest[PlayState.SONG.mania];
+		x -= Note.posRest[mania];
 		ID = noteData;
 	}
 
@@ -259,9 +261,9 @@ class StrumNote extends FlxSprite
 	public static function resetStrumPosition(strum:StrumNote, ?targetX:Null<Float> = null, ?targetY:Null<Float> = null):Void {
 		if (strum == null) return;
 		var baseX:Float = 92;
-		baseX += Note.swidths[PlayState.SONG.mania] * Note.swagWidth * strum.noteData;
+		baseX += Note.swidths[strum.mania] * Note.swagWidth * strum.noteData;
 		baseX += ((FlxG.width / 2) * strum.player);
-		baseX -= Note.posRest[PlayState.SONG.mania];
+		baseX -= Note.posRest[strum.mania];
 
 		var baseY:Float = strum.downScroll ? FlxG.height - 150 : 50; 
 		strum.x = baseX + (targetX != null ? targetX : 0);

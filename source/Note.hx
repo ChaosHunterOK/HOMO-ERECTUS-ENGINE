@@ -11,6 +11,7 @@ import flixel.math.FlxMath;
 import flixel.util.FlxColor;
 import lime.system.System;
 import flixel.graphics.FlxGraphic;
+import flixel.FlxG;
 import flash.display.BitmapData;
 #if sys
 import sys.io.File;
@@ -92,7 +93,6 @@ class Note extends DynamicSprite
 	public var offsetAngle:Float = 0;
 	public var alphaMultiplier:Float = 1;
 	public var isSustainNote:Bool = false;
-	public var modifiedByLua:Bool = false;
 	public var funnyMode:Bool = false;
 	public var noteScore:Float = 1;
 	public var altNote:Bool = false;
@@ -146,17 +146,19 @@ class Note extends DynamicSprite
 	public static var posRest:Array<Int> = [0, 35, 50, 70];
 	public var sustainScale:Float = 1;
 	public var isHoldEnd:Bool = false;
+	public static var sustainOffsetX:Float = 0;
 	var lastNoteOffsetXForPixelAutoAdjusting:Float = 0;
-	var mania = PlayState.SONG.mania;
+	public var mania:Int;
 
 	public function getSustainScale():Float {
 		var num = !isPixel ? 1.05 : PlayState.daPixelZoom * 1.25;
 		return (Conductor.stepCrochet / 100) * num * PlayState.instance.daScrollSpeed;
 	}
-	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, ?sustainNote:Bool = false, ?customImage:Null<BitmapData>, ?customXml:Null<String>, ?customEnds:Null<BitmapData>, ?LiftNote:Bool=false, ?animSuffix:String, ?numSuffix:Int)
+	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, ?sustainNote:Bool = false, ?customImage:Null<BitmapData>, ?customXml:Null<String>, ?customEnds:Null<BitmapData>, ?LiftNote:Bool=false, ?animSuffix:String, ?numSuffix:Int, ?maniaOverride:Int)
 	{
 		super();
 		this.prevNote = prevNote != null ? prevNote : this;
+		this.mania = maniaOverride != null ? maniaOverride : PlayState.SONG.mania;
 		
 		NOTE_AMOUNT = Main.ammo[mania];
 		this.isSustainNote = sustainNote;
@@ -284,11 +286,16 @@ class Note extends DynamicSprite
 	public static function resetNotePosition(note:Note, ?targetX:Null<Float> = null, ?targetY:Null<Float> = null):Void {
         if (note == null) return;
 
-        var mania = PlayState.SONG.mania;
+        var mania = note.mania;
         var ammo = Main.ammo[mania];
         var baseX:Float = (42 + 50) - Note.posRest[mania];
         baseX += Note.swidths[mania] * Note.swagWidth * (note.noteData % ammo);
-        baseX += note.offsetX;
+	    if (note.mustPress)
+	        baseX += FlxG.width * 0.5;
+        if (note.isSustainNote)
+            baseX += (Note.swidths[mania] * Note.swagWidth - note.width) * 0.5;
+        else
+            baseX += note.offsetX;
         note.x = baseX + (targetX != null ? targetX : 0);
         if (targetY != null)
             note.y = targetY;
@@ -346,13 +353,11 @@ class Note extends DynamicSprite
 			for (i in 0...colArray.length) 
 			{
 				if (i < totalAnims && specialNoteInfo.animInt[i] != null) 
-				{
 					animation.add(colArray[i] + 'Scroll', [specialNoteInfo.animInt[i]]);
-				}
 			}
 		}
 		
-		setGraphicSize(Std.int(width * PlayState.daPixelZoom * pixelscales[PlayState.SONG.mania]));
+		setGraphicSize(Std.int(width * PlayState.daPixelZoom * pixelscales[mania]));
 		updateHitbox();
 		antialiasing = false;
 	}

@@ -40,9 +40,7 @@ class FirstTimeState extends MusicBeatState
 		txt.y = Math.sin(sinMod)*60+100;
 
 		if (controls.ACCEPT)
-		{
 			LoadingState.loadAndSwitchState(new MainMenuState());
-		}
 		super.update(elapsed);
 	}
 }

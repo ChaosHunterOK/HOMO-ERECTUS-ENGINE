@@ -190,153 +190,101 @@ class HscriptGlobals {
     public static var worldBounds(get, never):FlxRect;
     public static var worldDivisions(get, set):Int;
 
-    public static function init() {
+    public static function init()
         sound = new HscriptSoundFrontEndWrapper(FlxG.sound);
-    }
-    static function get_bitmap() {
+    static function get_bitmap()
         return FlxG.bitmap;
-    }
-    static function get_cameras() {
+    static function get_cameras()
         return FlxG.cameras;
-    }
-    static function get_autoPause():Bool {
+    static function get_autoPause():Bool
         return FlxG.autoPause;
-    }
-    static function set_autoPause(b:Bool):Bool {
+    static function set_autoPause(b:Bool):Bool
         return FlxG.autoPause = b;
-    }
     static function get_drawFramerate():Int
-    {
         return FlxG.drawFramerate;
-    }
-
     static function set_drawFramerate(b:Int):Int
-    {
         return FlxG.drawFramerate = b;
-    }
-    static function get_elapsed():Float {
+    static function get_elapsed():Float
         return FlxG.elapsed;
-    }
     static function get_fixedTimestep():Bool
-    {
         return FlxG.fixedTimestep;
-    }
-
     static function set_fixedTimestep(b:Bool):Bool
-    {
         return FlxG.fixedTimestep = b;
-    }
     static function get_fullscreen():Bool
-    {
         return FlxG.fullscreen;
-    }
-
     static function set_fullscreen(b:Bool):Bool
-    {
         return FlxG.fullscreen = b;
-    }
-    static function get_height():Int {
+    static function get_height():Int
         return FlxG.height;
-    }
-    static function get_initialHeight():Int {
+    static function get_initialHeight():Int
         return FlxG.initialHeight;
-    }
-    static function get_camera():FlxCamera {
+    static function get_camera():FlxCamera
         return FlxG.camera;
-    }
-    static function set_camera(c:FlxCamera):FlxCamera {
+    static function set_camera(c:FlxCamera):FlxCamera
         return FlxG.camera = c;
-    }
-    static function get_game():FlxGame {
+    static function get_game():FlxGame
         return FlxG.game;
-    }
-    static function get_gamepads():FlxGamepadManager {
+    static function get_gamepads():FlxGamepadManager
         return FlxG.gamepads;
-    }
-    static function get_initialWidth():Int {
+    static function get_initialWidth():Int
         return FlxG.initialWidth;
-    }
-    static function get_inputs() {
+    static function get_inputs()
         return FlxG.inputs;
-    }
-    static function get_keys() {
+    static function get_keys()
         return FlxG.keys;
-    }
-    static function set_maxElapsed(s) {
+    static function set_maxElapsed(s)
         return FlxG.maxElapsed = s;
-    }
-    static function get_maxElapsed() {
+    static function get_maxElapsed()
         return FlxG.maxElapsed;
-    }
-    static function get_renderBlit() {
+    static function get_renderBlit()
         return FlxG.renderBlit;
-    }
-    static function get_renderMethod() {
+    static function get_renderMethod()
         return FlxG.renderMethod;
-    }
-    static function get_renderTile() {
+    static function get_renderTile()
         return FlxG.renderTile;
-    }
-    static function get_stage() {
+    static function get_stage()
         return FlxG.stage;
-    }
-    static function get_state() {
+    static function get_state()
         return FlxG.state;
-    }
-    static function set_timeScale(s) {
+    static function set_timeScale(s)
         return FlxG.timeScale = s;
-    }
-    static function get_timeScale() {
+    static function get_timeScale()
         return FlxG.timeScale;
-    }
-    static function set_updateFramerate(s) {
+    static function set_updateFramerate(s)
         return FlxG.updateFramerate = s;
-    }
-    static function get_updateFramerate() {
+    static function get_updateFramerate()
         return FlxG.updateFramerate;
-    }
-    static function get_width() {
+    static function get_width()
         return FlxG.width;
-    }
-    static function get_worldBounds() {
+    static function get_worldBounds()
         return FlxG.worldBounds;
-    }
-    static function get_worldDivisions() {
+    static function get_worldDivisions()
         return FlxG.worldDivisions;
-    }
     static function set_worldDivisions(s)
-    {
         return FlxG.worldDivisions = s;
-    }
-
-    public static function addChildBelowMouse<T:DisplayObject>(Child:T, IndexModifier:Int = 0):T {
+    public static function addChildBelowMouse<T:DisplayObject>(Child:T, IndexModifier:Int = 0):T
         return FlxG.addChildBelowMouse(Child, IndexModifier);
-    }
-    public static function addPostProcess(postProcess) {
+    public static function addPostProcess(postProcess)
         return FlxG.addPostProcess(postProcess);
-    }
-    public static function collide(?ObjectOrGroup1, ?ObjectOrGroup2, ?NotifyCallback) {
+    public static function collide(?ObjectOrGroup1, ?ObjectOrGroup2, ?NotifyCallback)
         return FlxG.collide(ObjectOrGroup1, ObjectOrGroup2, NotifyCallback);
-    }
-
     public static function overlap(?ObjectOrGroup1, ?ObjectOrGroup2, ?NotifyCallback, ?ProcessCallback)
-    {
         return FlxG.overlap(ObjectOrGroup1, ObjectOrGroup2, NotifyCallback, ProcessCallback);
-    }
-    public static function pixelPerfectOverlap(Sprite1, Sprite2, AlphaTolerance = 255, ?Camera) {
+    public static function pixelPerfectOverlap(Sprite1, Sprite2, AlphaTolerance = 255, ?Camera)
         return FlxG.pixelPerfectOverlap(Sprite1, Sprite2, AlphaTolerance, Camera);
-    }
-    public static function removeChild<T:DisplayObject>(Child:T):T {
+    public static function removeChild<T:DisplayObject>(Child:T):T
         return FlxG.removeChild(Child);
-    }
-    public static function removePostProcess(postProcess) {
+    public static function removePostProcess(postProcess)
         FlxG.removePostProcess(postProcess);
+    public static function resizeGame(Width:Int, Height:Int):Void
+    {
+        if (Width > 0 && Height > 0)
+            FlxG.resizeGame(Width, Height);
     }
-    public static function resizeGame(Width, Height) {
-        FlxG.resizeGame(Width, Height);
-    }
-    public static function resizeWindow(Width, Height) {
-        FlxG.resizeWindow(Width, Height);
+    public static function resizeWindow(Width:Int, Height:Int):Void
+    {
+        if (Width > 0 && Height > 0)
+            FlxG.resizeWindow(Width, Height);
     }
 }
 
@@ -348,27 +296,20 @@ class HscriptSoundFrontEndWrapper {
     public var list(get, never):FlxTypedGroup<FlxSound>;
     public var music (get, set):FlxSound;
 
-    function get_defaultMusicGroup() {
+    function get_defaultMusicGroup()
         return wrapping.defaultMusicGroup;
-    }
-    function set_defaultMusicGroup(a) {
+    function set_defaultMusicGroup(a)
         return wrapping.defaultMusicGroup = a;
-    }
-    function get_defaultSoundGroup() {
+    function get_defaultSoundGroup()
         return wrapping.defaultSoundGroup;
-    }
-    function set_defaultSoundGroup(a) {
+    function set_defaultSoundGroup(a)
         return wrapping.defaultSoundGroup = a;
-    }
-    function get_list() {
+    function get_list()
         return wrapping.list;
-    }
-    function get_music() {
+    function get_music()
         return wrapping.music;
-    }
-    function set_music(a) {
+    function set_music(a)
         return wrapping.music = a;
-    }
     public function load(?EmbeddedSound:FlxSoundAsset, Volume = 1.0, Looped = false, ?Group:FlxSoundGroup, AutoDestroy = false, AutoPlay = false, ?URL:String, ?OnComplete:Void->Void) {
         if ((EmbeddedSound is String)) {
             var sound = FNFAssets.getSound(EmbeddedSound);
@@ -395,10 +336,8 @@ class HscriptSoundFrontEndWrapper {
         }
         wrapping.playMusic(Music, Volume, Looped, Group);        
     }
-    public function resume() {
+    public function resume()
         wrapping.resume();
-    }
-    public function new(wrap:SoundFrontEnd) {
+    public function new(wrap:SoundFrontEnd)
         wrapping = wrap;
-    }
 }

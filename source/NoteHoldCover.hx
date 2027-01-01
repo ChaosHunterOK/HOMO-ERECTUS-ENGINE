@@ -24,7 +24,7 @@ class NoteHoldCover extends FlxTypedSpriteGroup<FlxSprite>
   }
 
   private function getManiaIdx():Int {
-    var NOTE_AMOUNT = Main.ammo[PlayState.SONG.mania];
+    var NOTE_AMOUNT = Main.ammo[strumNote.mania];
     var maniaIdx:Int = 0;
     if (NOTE_AMOUNT == 6) maniaIdx = 1;
     else if (NOTE_AMOUNT == 7) maniaIdx = 2;
@@ -34,7 +34,7 @@ class NoteHoldCover extends FlxTypedSpriteGroup<FlxSprite>
 
   private function getColorIdx():Int {
     var maniaIdx = getManiaIdx();
-    var ammo = Main.ammo[PlayState.SONG.mania];
+    var ammo = Main.ammo[strumNote.mania];
     return Note.maniaData[maniaIdx][strumNote.noteData % ammo];
   }
   function setupHoldNoteCover(strumNote:StrumNote):Void

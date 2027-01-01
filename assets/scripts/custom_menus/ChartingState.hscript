@@ -199,7 +199,7 @@ function computeSectionStarts()
 	for (i in 0..._song.notes.length)
 	{
 		var sec = _song.notes[i];
-		if (sec.changeBPM)
+		if (sec.changeBPM && sec.bpm > 0)
 			daBPM = sec.bpm;
 		starts.push(pos);
 		pos += getSectionSteps(i) * (15000 / daBPM);
@@ -213,7 +213,7 @@ function rebucketNotes()
 	if (_song == null || _song.notes == null || _song.notes.length == 0)
 		return;
 
-	var ammo = Main.ammo[_song.mania];
+	var ammo = Main.ammo[getSectionMania(curSection)];
 	var limit = ammo * 2;
 
 	var lastTime = 0.0;
@@ -276,6 +276,15 @@ function applyTimeSigChange()
 
 	reloadGridLayer();
 	updateSectionUI();
+}
+
+// notes keep their time in ms; they move to whichever section now covers it
+function applyBPMChange()
+{
+  rebucketNotes();
+  Conductor.mapBPMChanges(_song);
+  reloadGridLayer();
+  updateSectionUI();
 }
 
 function create()
@@ -496,6 +505,8 @@ var stepperAltAnim;
 var check_mustHitSection = null;
 var check_changeBPM;
 var stepperSectionBPM;
+var check_changeMania;
+var stepperSectionMania;
 var check_altAnim;
 var check_crossfadeBf;
 var check_crossfadeDad;
@@ -517,6 +528,11 @@ function addSectionUI()
 	stepperSectionBPM.value = Conductor.bpm;
 	stepperSectionBPM.name = 'section_bpm';
 	blockPressWhileTypingOnStepper.push(stepperSectionBPM);
+
+	stepperSectionMania = new FlxUINumericStepper(160, 100, 1, 0, 0, 3, 0);
+	stepperSectionMania.value = _song.mania;
+	stepperSectionMania.name = 'section_mania';
+	blockPressWhileTypingOnStepper.push(stepperSectionMania);
 
 	stepperAltAnim = new FlxUINumericStepper(10, 200, 1, Conductor.bpm, 0, 999, 0);
 	stepperAltAnim.value = 0;
@@ -559,7 +575,7 @@ function addSectionUI()
 		{
 			var note = _song.notes[curSection].sectionNotes[i];
 			if(note[1] > -1) {
-				note[1] = (note[1] + Main.ammo[_song.mania]) % (Main.ammo[_song.mania] * 2);
+				note[1] = (note[1] + Main.ammo[getSectionMania(curSection)]) % (Main.ammo[getSectionMania(curSection)] * 2);
 				_song.notes[curSection].sectionNotes[i] = note;
 			}
 			//updateGrid();
@@ -584,6 +600,9 @@ function addSectionUI()
 	check_changeBPM = new FlxUICheckBox(10, 60, null, null, 'Change BPM', 100);
 	check_changeBPM.name = 'check_changeBPM';
 
+	check_changeMania = new FlxUICheckBox(10, 100, null, null, 'Change Mania', 100);
+	check_changeMania.name = 'check_changeMania';
+
 	check_changeTimeSig = new FlxUICheckBox(160, 60, null, null, 'Change Time Sig', 100);
 	check_changeTimeSig.name = 'check_changeTimeSig';
 
@@ -596,6 +615,8 @@ function addSectionUI()
 	tab_group_section.add(check_altAnim);
 	tab_group_section.add(stepperAltAnim);
 	tab_group_section.add(check_changeBPM);
+	tab_group_section.add(check_changeMania);
+	tab_group_section.add(stepperSectionMania);
 	tab_group_section.add(check_changeTimeSig);
 	tab_group_section.add(stepperSectionTimeSigNum);
 	tab_group_section.add(stepperSectionTimeSigDen);
@@ -1491,7 +1512,11 @@ function getEvent(id, sender, data, params)
 
 			case 'Change BPM':
 				_song.notes[curSection].changeBPM = check.checked;
-				FlixG.log.add('changed bpm shit');
+				applyBPMChange();
+			case 'Change Mania':
+				_song.notes[curSection].changeMania = check.checked;
+				reloadGridLayer();
+				updateHeads();
 			case 'Change Time Sig':
 				_song.notes[curSection].changeTimeSig = check.checked;
 				applyTimeSigChange();
@@ -1550,8 +1575,8 @@ function getEvent(id, sender, data, params)
 		else if (wname == 'song_bpm')
 		{
 			tempBpm = nums.value;
-			Conductor.mapBPMChanges(_song);
-			Conductor.changeBPM(nums.value);
+      _song.bpm = tempBpm;
+      applyBPMChange();
 		}
 		else if (wname == 'song_timesig_num')
 		{
@@ -1596,30 +1621,32 @@ function getEvent(id, sender, data, params)
 			if(hasSelectedNote()) {
 				curSelectedNote[2] = nums.value;
 				updateGrid();
-			} else {
+			} else
 				sender.value = 0;
-			}
 		}
 		else if (wname == 'section_bpm')
 		{
 			_song.notes[curSection].bpm = nums.value;
-			updateGrid();
-		} else if (wname == 'alt_anim_number')
+      applyBPMChange();
+		}
+		else if (wname == 'section_mania')
 		{
+			_song.notes[curSection].mania = Std.int(nums.value);
+			_song.notes[curSection].changeMania = true;
+			check_changeMania.checked = true;
+			reloadGridLayer();
+			updateHeads();
+		} else if (wname == 'alt_anim_number')
 			_song.notes[curSection].altAnimNum = Std.int(nums.value);
-		}  else if (wname == 'alt_anim_note') {
+		else if (wname == 'alt_anim_note') {
 			if (!arrayIsEmpty(curSelectedNote))
 				curSelectedNote[3] = nums.value;
 			updateNoteUI();
 		}
 		else if (wname == 'inst_volume')
-		{
 			FlxG.sound.music.volume = nums.value;
-		}
 		else if (wname == 'voices_volume')
-		{
 			vocals.volume = nums.value;
-		}
 		else if (wname == 'playback_rate')
 		{
 			if (FlxG.sound.music != null)
@@ -1665,10 +1692,8 @@ function sectionStartTimeAt(count)
 	{
 		if(_song.notes[i] != null)
 		{
-			if (_song.notes[i].changeBPM)
-			{
+			if (_song.notes[i].changeBPM && _song.notes[i].bpm > 0)
 				daBPM = _song.notes[i].bpm;
-			}
 			daPos += getSectionSteps(i) * (1000 * 60 / daBPM / 4);
 		}
 	}
@@ -1707,7 +1732,7 @@ function update(elapsed)
 
 	var ctrlPressed = FlxG.keys.pressed.CONTROL;
 
-	var gWidth = GRID_SIZE * (Main.ammo[_song.mania] * 2);
+	var gWidth = GRID_SIZE * (Main.ammo[getSectionMania(curSection)] * 2);
 	camPos.x = -80 + gWidth;
 	strumLine.width = gWidth;
 	//rightIcon.x = gWidth / 2 + GRID_SIZE * 2;
@@ -1768,9 +1793,7 @@ function update(elapsed)
 		changeSection(curSection + 1, false);
 	}
 	while (curSection > 0 && curStep < totalStepsUpToSection(curSection))
-	{
 		changeSection(curSection - 1, false);
-	}
 
 	FlixG.watch.addQuick('daBeat', curBeat);
 	FlixG.watch.addQuick('daStep', curStep);
@@ -1789,13 +1812,9 @@ function update(elapsed)
 				if (FlixG.mouse.overlaps(note))
 				{
 					if (note.noteData < 0)
-					{
 						openEventPopup(note);
-					}
 					else if (ctrlPressed)
-					{
 						selectNote(note);
-					}
 					else
 					{
 						trace('tryin to delete note...');
@@ -1825,13 +1844,9 @@ function update(elapsed)
 
 	if (hasSelectedNote()) {
 		if (FlxG.keys.justPressed.E || (mobile && visPressed('X')))
-			{
 				changeNoteSustain(Conductor.stepCrochet);
-			}
 			if (FlxG.keys.justPressed.Q || (mobile && visPressed('C')))
-			{
 				changeNoteSustain(-Conductor.stepCrochet);
-			}
 	}
 
 	if (FlxG.keys.justPressed.TAB)
@@ -1983,9 +1998,8 @@ function update(elapsed)
 			if (FlxG.keys.pressed.W || (mobile && visPressed('buttonUp')) || FlxG.keys.pressed.S || (mobile && visPressed('buttonDown')))
 			{
 				FlxG.sound.music.pause();
-				if (_song.needsVoices) {
+				if (_song.needsVoices)
 					vocals.pause();
-				}
 
 				if (sfxtrack != null)
 					sfxtrack.pause();
@@ -2055,9 +2069,8 @@ function update(elapsed)
 					if ((playSoundBf.checked && note.mustPress) || (playSoundDad.checked && !note.mustPress))
 					{
 						var soundToPlay = 'hitSound';
-						if(_song.player1 == 'gf' && _song.mania == 0) { //Easter egg
+						if(_song.player1 == 'gf' && _song.mania == 0) //Easter egg
 							soundToPlay = 'GF_' + Std.string(data + 1);
-						}
 						var tempPan = 0.3;
 						if (note.noteData < 4) tempPan = -0.3;
 						FlxG.sound.play(FNFAssets.getSound(SUtil.getPath() + 'assets/sounds/' + soundToPlay + '.ogg')).pan = tempPan; //would be coolio
@@ -2203,7 +2216,7 @@ function reloadGridLayer() {
 
 	var sectionSteps = getCurSectionSteps();
 
-	var noteCols = Main.ammo[_song.mania] * 2;
+	var noteCols = Main.ammo[getSectionMania(curSection)] * 2;
 	var gridW = GRID_SIZE + GRID_SIZE * noteCols;
 	var numerator = _song.timeSigNumerator;
 	var denominator = _song.timeSigDenominator;
@@ -2221,7 +2234,7 @@ function reloadGridLayer() {
 
 	var centerX = gridOriginX + (gridW * 0.5);
 
-	var line1 = new FlxSprite(gridOriginX + gridW - (GRID_SIZE * Main.ammo[_song.mania])).makeGraphic(2, gridH, 0xFF000000);
+	var line1 = new FlxSprite(gridOriginX + gridW - (GRID_SIZE * Main.ammo[getSectionMania(curSection)])).makeGraphic(2, gridH, 0xFF000000);
 	var line2 = new FlxSprite(gridOriginX + GRID_SIZE).makeGraphic(2, gridH, 0xFF000000);
 	gridLayer.add(line1);
 	gridLayer.add(line2);
@@ -2377,6 +2390,21 @@ function copySection(sectionNum)
 	updateGrid();
 }
 
+function getSectionMania(sectionIndex)
+{
+	var activeMania = _song.mania;
+	if (activeMania == null)
+		activeMania = 0;
+
+	for (i in 0...sectionIndex + 1)
+	{
+		var sec = _song.notes[i];
+		if (sec != null && sec.changeMania == true && sec.mania != null)
+			activeMania = Std.int(sec.mania);
+	}
+	return Std.int(Math.max(0, Math.min(3, activeMania)));
+}
+
 function updateSectionUI()
 {
 	var sec = _song.notes[curSection];
@@ -2409,6 +2437,9 @@ function updateSectionUI()
 	stepperAltAnim.value = sec.altAnimNum;
 	stepperSectionBPM.value = sec.bpm;
 
+	check_changeMania.checked = (sec.changeMania == true);
+	stepperSectionMania.value = getSectionMania(curSection);
+
 	// when "Change Time Sig" is off the section just shows (and mirrors) the signature it inherits
 	var secTs = getSectionTimeSig(curSection);
 	if (sec.changeTimeSig != true)
@@ -2427,7 +2458,7 @@ function updateSectionUI()
 
 function updateHeads()
 {
-	var sustr = Main.ammo[_song.mania] - 4;
+	var sustr = Main.ammo[getSectionMania(curSection)] - 4;
 	var maniaSep = (GRID_SIZE * (sustr / 2));
 
 	var daSpace = 26;
@@ -2485,7 +2516,7 @@ function updateGrid()
 	else { 
 		var daBPM = _song.bpm;
 		for (i in 0...curSection) 
-			if (_song.notes[i].changeBPM) daBPM = _song.notes[i].bpm; 
+			if (_song.notes[i].changeBPM && _song.notes[i].bpm > 0) daBPM = _song.notes[i].bpm; 
 		Conductor.changeBPM(daBPM); 
 	}
 
@@ -2508,7 +2539,7 @@ function updateGrid()
 		}
 
 		note.mustPress = _song.notes[curSection].mustHitSection;
-		if(i[1] > Main.ammo[_song.mania] - 1) note.mustPress = !note.mustPress;
+		if(i[1] > Main.ammo[getSectionMania(curSection)] - 1) note.mustPress = !note.mustPress;
 
 	}
 
@@ -2581,7 +2612,7 @@ function setupNoteData(i)
 	}
 	note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 	note.updateHitbox();
-	note.x = Math.floor((daNoteInfo % (Main.ammo[_song.mania] * 2)) * GRID_SIZE) + GRID_SIZE;
+	note.x = Math.floor((daNoteInfo % (Main.ammo[getSectionMania(curSection)] * 2)) * GRID_SIZE) + GRID_SIZE;
 
 	var leinst = getSectionSteps(curSection);
 
@@ -2668,6 +2699,8 @@ function addSection(lengthInSteps)
 		lengthInSteps: lengthInSteps,
 		bpm: _song.bpm,
 		changeBPM: false,
+		mania: _song.mania,
+		changeMania: false,
 		mustHitSection: true,
 		sectionNotes: [],
 		typeOfSection: 0,
@@ -2690,7 +2723,7 @@ function selectNote(note)
 
 	if(noteDataToCheck > -1)
 	{
-		if(note.mustPress != _song.notes[curSection].mustHitSection) noteDataToCheck += Main.ammo[_song.mania];
+		if(note.mustPress != _song.notes[curSection].mustHitSection) noteDataToCheck += Main.ammo[getSectionMania(curSection)];
 		for (i in _song.notes[curSection].sectionNotes)
 		{
 			if (i != curSelectedNote && i.length > 2 && i[0] == note.strumTime && i[1] == noteDataToCheck)
@@ -2775,7 +2808,7 @@ function addNote()
 	var noteStrum = getStrumTime(dummyArrow.y,false) + sectionStartTime(0);
 	var noteData = Math.floor((FlixG.mouse.x - GRID_SIZE) / GRID_SIZE);
 	var noteSus = 0;
-	var limit = Main.ammo[_song.mania] * 2;
+	var limit = Main.ammo[getSectionMania(curSection)] * 2;
 	if (noteData > -1)
 	{
 		switch (noteType) {
@@ -2830,7 +2863,7 @@ function addNote()
 
 	if (FlxG.keys.pressed.CONTROL && noteData > -1)
 	{
-		_song.notes[curSection].sectionNotes.push([noteStrum, (noteData + Main.ammo[_song.mania]) % (Main.ammo[_song.mania] * 2), noteSus, false, useLiftNote]);
+		_song.notes[curSection].sectionNotes.push([noteStrum, (noteData + Main.ammo[getSectionMania(curSection)]) % (Main.ammo[getSectionMania(curSection)] * 2), noteSus, false, useLiftNote]);
 	}
 
 	trace(noteStrum);
